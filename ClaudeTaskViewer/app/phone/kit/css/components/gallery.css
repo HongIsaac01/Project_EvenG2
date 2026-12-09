@@ -1,0 +1,27 @@
+/**
+ * @file    css/components/gallery.css
+ * @brief   Gallery (.gal > .gal-strip of <img>, script gallery.js): one photo per view in a snap strip, all photos share one box
+ *          (object-fit: contain). Bar: [전체 보기] left, ◀ n / N ▶ right. 전체 보기 = equal-cell grid. Tap a photo = zoom (.gal-zoom dialog).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+.gal { margin: 14px 0; }
+.gal-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; outline-offset: 2px; }
+.gal-strip::-webkit-scrollbar { display: none; }
+.gal-strip img { flex: 0 0 100%; width: 100%; height: min(420px, 55dvh); object-fit: contain; scroll-snap-align: center; cursor: zoom-in;
+  background: var(--surface-2); border: 1px solid var(--line); }
+.gal-strip.all { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); overflow: visible; }
+.gal-strip.all img { height: 200px; }   /* every photo the same cell */
+.gal-strip img:hover { border-color: var(--cyan); }
+.gal-bar { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.gal-nav { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.gal-bar [hidden] { display: none; }
+/* zoom: one photo as large as the screen allows, ◀ ▶ / arrow keys, Esc or backdrop closes */
+dialog.gal-zoom { margin: auto; padding: 0; border: 0; background: none; max-width: none; max-height: none; color: var(--text); overflow: visible; }
+dialog.gal-zoom[open] { display: grid; justify-items: center; gap: 8px; }
+dialog.gal-zoom::backdrop { background: rgba(3, 5, 9, .9); }
+.gal-zoom img { width: 94vw; height: 84dvh; object-fit: contain;   /* fixed box, not max-*: small photos scale up to it instead of showing at native size */
+   border: 1px solid var(--cyan); box-shadow: 0 0 18px color-mix(in srgb, var(--cyan) 30%, transparent); }
+.gal-zoom .gal-bar { justify-content: center; }
+.gal-zoom .gal-nav { margin-left: 0; }

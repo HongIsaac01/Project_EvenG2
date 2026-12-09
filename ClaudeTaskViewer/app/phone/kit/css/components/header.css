@@ -1,0 +1,11 @@
+/**
+ * @file    css/components/header.css
+ * @brief   Top bar (.hdr): title left, status + actions right.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Header: title left, status tag + secondary actions right; 1px line below. */
+.hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+.hdr-title { font-family: var(--pixel); font-size: var(--fs-title); color: var(--magenta); text-shadow: 0 0 8px color-mix(in srgb, var(--magenta) 50%, transparent); }
+.hdr-side { display: flex; align-items: center; gap: 8px; }

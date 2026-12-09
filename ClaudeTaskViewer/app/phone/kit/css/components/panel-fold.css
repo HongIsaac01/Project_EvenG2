@@ -1,0 +1,33 @@
+/**
+ * @file    css/components/panel-fold.css
+ * @brief   Collapsible panel (.panel-fold > details) with the riding bracket.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Collapsible panel (disclosure). Use: <div class="panel-fold frame-single"><details>…</details></div>.
+ *  @note  Closed: inner brackets on both bottom corners. Opening: the body drops down (height grows, 420ms) while the
+ *         bottom-right bracket, scratched tips included, slides up the right edge to the top-right. Pure CSS. Closing is instant. */
+.panel-fold { position: relative; padding: 12px 16px; } /* content never touches the frame: brackets sit 2px in, so keep ≥14px side padding */
+.panel-fold::before { transform: scaleY(-1); }  /* right bracket at bottom unless .r-top */
+.panel-fold.r-top::before { transform: none; }
+.panel-fold.l-top::after { transform: scaleY(-1); }  /* left bracket at top when .l-top */
+/* Ride (script, panelFold()): while opening, the bottom-right bracket is drawn as one stroke running along the frame —
+   bottom edge → right edge → top edge. Moving it along that path unbends the corner into a straight line on the right edge,
+   slides it up, then bends it again around the top-right corner. The real ::before is hidden meanwhile. */
+.panel-fold { overflow: clip; }
+.panel-fold::before, .panel-fold::after { transition: opacity 80ms; }
+.panel-fold.ride-r::before, .panel-fold.ride-l::after { opacity: 0; transition: none; } /* hide at once; fade back in when riding ends */
+.panel-fold .ride { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.panel-fold .ride polyline { fill: none; stroke: var(--edge); stroke-width: 1; shape-rendering: crispEdges; }
+/* Marker: a ▶ that turns to point down, on the same 480ms curve as the body (closing turns it back via .folding). */
+.panel-fold > details > summary { list-style: none; display: flex; align-items: center; } /* ▶ and label share one center */
+.panel-fold > details > summary::-webkit-details-marker { display: none; }
+.panel-fold > details > summary::before { content: ''; display: block; flex: none; width: 7px; height: 9px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); margin-right: 8px; transition: transform 480ms cubic-bezier(.2, .8, .2, 1); }
+.panel-fold > details[open] > summary::before { transform: rotate(90deg); }
+.panel-fold.folding > details > summary::before { transform: none; }
+.panel-fold > details { interpolate-size: allow-keywords; }
+.panel-fold > details::details-content { block-size: 0; overflow: clip; }
+.panel-fold > details[open]::details-content { block-size: auto; transition: block-size 420ms cubic-bezier(.2, .8, .2, 1), content-visibility 420ms allow-discrete; }
+@starting-style { .panel-fold > details[open]::details-content { block-size: 0; } }
+@media (prefers-reduced-motion: reduce) { .panel-fold > details[open]::details-content, .panel-fold > details > summary::before { transition: none; } }

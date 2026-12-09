@@ -1,0 +1,118 @@
+import type { Approval, Session } from '../core/session'
+import type { Pairing } from '../core/pairing'
+import type { Recorder } from '../core/recorder'
+import type { Storage } from '../core/storage'
+import { Observable } from '../core/observable'
+import type { RelayState, RelayViewModel } from '../core/RelayViewModel'
+
+export interface PhoneState extends RelayState {
+  selected: Session | null
+  canControl: boolean
+  sttEnabled: boolean // user switch in the app
+  sttGuide: boolean // show the "install the model first" sheet
+  help: boolean // user guide popup
+  recording: boolean
+  draft: string
+  sending: boolean
+  glasses: 'connected' | 'off' | 'unknown' // G2 link state from the Even app
+  pendingForSelected: Approval[]
+}
+
+// Phone screen: navigation, prompt composer, STT switch, approvals.
+export class PhoneViewModel extends Observable<PhoneState> {
+  private selectedId: string | null = null
+  private relay: RelayViewModel
+  private scanQr: () => Promise<Pairing | 'cancel' | 'invalid'>
+  private recorder: Recorder
+  private storage: Storage
+  private local = { help: false, sttEnabled: false, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown' as PhoneState['glasses'] }
+
+  constructor(relay: RelayViewModel, scanQr: () => Promise<Pairing | 'cancel' | 'invalid'>, recorder: Recorder, storage: Storage, sttEnabled: boolean) {
+    super(PhoneViewModel.derive(relay, null, { help: false, sttEnabled, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown' }))
+    this.relay = relay
+    this.scanQr = scanQr
+    this.recorder = recorder
+    this.storage = storage
+    this.local.sttEnabled = sttEnabled
+    relay.subscribe(() => this.sync())
+  }
+
+  private static derive(relay: RelayViewModel, selectedId: string | null, local: PhoneViewModel['local']): PhoneState {
+    const r = relay.state
+    const selected = r.sessions.find(s => s.id === selectedId) ?? null
+    return {
+      ...r, ...local, selected,
+      canControl: relay.canControl,
+      pendingForSelected: selected ? r.approvals.filter(a => a.sessionId === selected.id) : r.approvals,
+    }
+  }
+
+  private sync(patch: Partial<PhoneViewModel['local']> = {}) {
+    Object.assign(this.local, patch)
+    this.set(PhoneViewModel.derive(this.relay, this.selectedId, this.local))
+  }
+
+  select(id: string | null) {
+    this.selectedId = id
+    this.sync({ draft: '' })
+  }
+
+  disconnect() { this.sync({ sttEnabled: false }); this.relay.disconnect() }
+
+  setGlasses(glasses: PhoneState['glasses']) { this.sync({ glasses }) }
+
+  async scan() { this.relay.applyPairing(await this.scanQr().catch(() => 'invalid' as const)) }
+
+  setDraft(draft: string) { this.local.draft = draft } // no re-render while typing
+
+  async send() {
+    const text = this.local.draft.trim()
+    if (!text || this.local.sending) return
+    this.sync({ sending: true })
+    // No session open: start a new one in the PC work folder.
+    const ok = this.selectedId ? await this.relay.sendPrompt(this.selectedId, text) : !!await this.relay.newSession(text)
+    this.sync({ sending: false, draft: ok ? '' : this.local.draft })
+  }
+
+  openOnPc() { if (this.selectedId) this.relay.openOnPc(this.selectedId) }
+
+  // Closes the PC window this app opened for the session (same as the glasses' right double-tap).
+  async endSession() {
+    if (!this.selectedId || !confirm('이 세션의 PC 창을 닫을까요? 진행 중인 작업도 멈춰요.')) return
+    if (!await this.relay.cancel(this.selectedId)) alert('휴대폰·안경에서 연 창만 닫을 수 있어요.')
+  }
+
+  decide(id: string, allow: boolean) { this.relay.decide(id, allow) }
+
+  // STT switch: turning it on first shows the setup guide unless the PC already has the model running.
+  toggleStt() {
+    if (this.local.sttEnabled) {
+      this.storage.saveStt(false)
+      return this.sync({ sttEnabled: false })
+    }
+    if (!this.relay.state.caps.stt) return this.sync({ sttGuide: true })
+    if (!this.relay.state.caps.remote) return this.relay.notify('음성 입력은 "휴대폰·안경 지시 허용"을 켜야 쓸 수 있어요.')
+    this.storage.saveStt(true)
+    this.sync({ sttEnabled: true })
+  }
+
+  closeGuide() { this.sync({ sttGuide: false }) }
+
+  toggleRemote() { this.relay.setRemote(!this.relay.state.caps.remote) }
+
+  showHelp(help: boolean) { this.sync({ help }) }
+
+  async toggleRecording() {
+    if (!this.local.recording) {
+      if (this.recorder.busy) return this.relay.notify('안경에서 녹음 중이에요.')
+      const ok = await this.recorder.start().catch(() => false)
+      if (!ok) return this.relay.notify('휴대폰 마이크를 켜지 못했어요. 마이크 권한을 확인해주세요.')
+      return this.sync({ recording: true })
+    }
+    this.sync({ recording: false })
+    const pcm = await this.recorder.stop()
+    if (pcm.length < 16000) return this.relay.notify('너무 짧아요. 버튼을 누르고 말한 뒤 다시 눌러주세요.')
+    const text = await this.relay.transcribe(pcm)
+    if (text) this.sync({ draft: (this.local.draft ? this.local.draft + ' ' : '') + text })
+  }
+}

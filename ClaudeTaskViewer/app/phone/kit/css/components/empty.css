@@ -1,0 +1,10 @@
+/**
+ * @file    css/components/empty.css
+ * @brief   Empty screen (.empty-screen).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Empty screen: centered icon + one dry line + optional primary action. */
+.empty-screen { display: grid; justify-items: center; gap: 10px; padding: 36px 0; color: var(--text-mute); text-align: center; }
+.empty-screen .icon { font-size: 28px; color: var(--line); }

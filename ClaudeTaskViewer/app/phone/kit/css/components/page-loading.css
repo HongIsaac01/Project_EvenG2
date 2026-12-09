@@ -1,0 +1,29 @@
+/**
+ * @file    css/components/page-loading.css
+ * @brief   Full-page loading (route change): a terminal window (.boot-term) opens on black, commands type in, signal trace + percent below; folds shut on completion.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+.boot-term { --edge: var(--green); --c: 14px; --b: 1px; position: relative; width: min(560px, 92vw); background: var(--surface);
+  clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+  transform-origin: center; animation: vd-boot-open 520ms cubic-bezier(.2, .8, .2, 1) both; }
+.boot-term::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--edge);
+  clip-path: polygon(evenodd, 0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 0,
+    var(--b) var(--b), var(--b) calc(100% - var(--c) - .42px), calc(var(--c) + .42px) calc(100% - var(--b)), calc(100% - var(--b)) calc(100% - var(--b)),
+    calc(100% - var(--b)) calc(var(--c) + .42px), calc(100% - var(--c) - .42px) var(--b), var(--b) var(--b)); }
+/* window opens like an app: a thin line stretches wide, then the window unfolds downward */
+@keyframes vd-boot-open { 0% { transform: scale(.02, .004); opacity: 0; } 45% { transform: scale(1, .004); opacity: 1; } 100% { transform: scale(1, 1); } }
+.boot-term.closing { animation: vd-boot-close 300ms ease-in both; }
+@keyframes vd-boot-close { to { transform: scale(1, .004); opacity: 0; } }
+.boot-bar { display: flex; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--line); font-family: var(--pixel); color: var(--edge); font-size: 13px; }
+.boot-out { height: 190px; overflow: hidden; padding: 10px 14px; font: 13px/19px ui-monospace, monospace; color: var(--green); display: flex; flex-direction: column; justify-content: flex-end; }
+.boot-out p { margin: 0; white-space: pre-wrap; word-break: break-all; }
+.boot-out p.dim { color: var(--text-mute); }
+.boot-out p.done { color: var(--edge); font-family: var(--pixel); font-size: 16px; text-shadow: 0 0 6px var(--edge); }
+.boot-cursor::after { content: '▌'; color: var(--green); }
+.boot-sep { border: 0; border-top: 1px solid var(--edge); margin: 0 14px; opacity: .7; }
+.boot-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px 14px; }
+.boot-foot .trk { flex: 1; min-width: 0; } .boot-foot .ld-line { margin: 0; }
+.boot-foot .pct { font-family: var(--pixel); color: var(--edge); min-width: 3.5em; text-align: right; }
+@media (prefers-reduced-motion: reduce) { .boot-term, .boot-term.closing { animation: none; } }

@@ -1,0 +1,11 @@
+/**
+ * @file    css/components/tabs.css
+ * @brief   Tabs (.tabs).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Tabs: text row, active = neon text + 2px neon underline with glow. */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs button { min-height: 44px; padding: 0 12px; font-family: var(--pixel); color: var(--text-mute); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--cyan); border-bottom-color: var(--cyan); box-shadow: 0 6px 8px -6px var(--cyan); }

@@ -1,0 +1,11 @@
+/**
+ * @file    css/components/link.css
+ * @brief   Link (.link), external links end with an arrow.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Link: cyan, underline on (reference emphasis); external links end with ↗. */
+.link { color: var(--cyan); text-decoration: underline 1px; text-underline-offset: 3px; }
+.link:hover { text-shadow: 0 0 6px color-mix(in srgb, var(--cyan) 60%, transparent); }
+.link[target="_blank"]::after { content: ' ↗'; }

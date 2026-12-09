@@ -1,0 +1,30 @@
+{
+  "name": "voicedeck",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "relay": "npm --prefix server run relay",
+    "test": "npm --prefix server test",
+    "token": "npm --prefix server run token",
+    "token:rotate": "npm --prefix server run token:rotate",
+    "qr": "npm --prefix server run qr",
+    "postinstall": "npm --prefix server install --omit=dev --no-audit --no-fund",
+    "pack": "npm run build && evenhub pack app.json dist -o app.ehpk"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-cli": "^0.2.0",
+    "@vitejs/devtools": "^0.8.3",
+    "@vitejs/devtools-rolldown": "^0.8.3",
+    "@vitejs/devtools-vite": "^0.8.3",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "^0.0.16",
+    "jsqr": "^1.4.0"
+  }
+}

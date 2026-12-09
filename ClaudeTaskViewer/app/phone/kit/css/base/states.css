@@ -1,0 +1,18 @@
+/**
+ * @file    css/base/states.css
+ * @brief   Forced preview states (.is-*) and error / success edges.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* States. .is-* classes force a state for the preview; real use relies on the pseudo-classes. */
+.is-loading, [aria-busy="true"] { pointer-events: none; }
+.is-error { --edge: var(--red) !important; }
+.is-success { --edge: var(--green) !important; }
+.btn-primary.is-hover, .btn-weak.is-hover, .btn-weak-grey.is-hover, .btn-danger.is-hover { --glow: 40%; }
+.btn-primary.is-pressed, .btn-weak.is-pressed, .btn-weak-grey.is-pressed, .btn-danger.is-pressed { --glow: 55%; background: color-mix(in srgb, var(--edge) 12%, transparent); transform: scale(.98); animation: none; }
+.is-focus { outline: 2px solid var(--cyan); outline-offset: 2px; box-shadow: var(--glow-cyan); }
+.field input.is-error { border-color: var(--red); box-shadow: 0 0 8px color-mix(in srgb, var(--red) 45%, transparent); }
+.field .err { display: block; margin-top: 6px; color: var(--red); font-size: var(--fs-small); }
+.row.is-hover { background: var(--surface-2); }
+.empty-state { text-align: center; color: var(--text-mute); padding: 32px 0; }

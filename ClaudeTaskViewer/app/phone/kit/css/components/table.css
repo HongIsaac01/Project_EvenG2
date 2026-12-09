@@ -1,0 +1,92 @@
+/**
+ * @file    css/components/table.css
+ * @brief   Data table (.tbl-frame > .card.tbl-box > .tbl): head, sort, typing, search hits, pager foot, row move, pick column.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* ---- Table ---- */
+#app main > #tbl-demo { grid-column: 1 / -1; } /* tables need the full row */
+/* .tbl-frame carries the bracket frame (frame-double / frame-single / none); the cut-corner card sits 6px inside it. */
+.tbl-frame { position: relative; padding: 6px; }   /* anchor for the floating row and the lightning, also with no bracket frame */
+.tbl-box { --edge: var(--line); margin: 0; padding: 12px 0 10px; }
+.tbl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px 10px; }
+.tbl-title { display: flex; align-items: center; gap: 6px; }
+.tbl-title h3 { margin: 0; font: var(--fs-subtitle, 16px) var(--pixel); letter-spacing: .04em; color: var(--text); }
+.tbl-refresh { display: grid; place-items: center; width: 32px; height: 32px; color: var(--text-mute); background: none; border: 0; cursor: pointer; }
+.tbl-refresh svg { fill: currentColor; width: 12px; height: 12px; image-rendering: pixelated; }
+.tbl-refresh:hover, .tbl-refresh:focus-visible { color: var(--cyan); filter: drop-shadow(0 0 3px var(--cyan)); outline: 0; }
+.tbl-search { display: flex; gap: 6px; align-items: stretch; margin-left: auto; }
+.tbl-search[hidden], .tbl-size[hidden], .tbl-foot[hidden] { display: none; }
+.tbl-search .dd { width: 96px; flex: none; }
+.tbl-search .dd-btn, .tbl-size .dd-btn { min-height: 36px; padding: 0 10px; font-size: 13px; }
+.tbl-head .dd-list, .tbl-foot .dd-list { position: absolute; left: 0; right: 0; z-index: 20; }
+.tbl-search input { width: 180px; height: 36px; padding: 0 10px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); font: inherit; font-size: 13px; }
+.tbl-search input:focus { outline: 0; border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+.tbl-wrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; color: var(--text); }
+.tbl th { text-align: left; height: 40px; padding: 0 12px; font: 16px var(--pixel); letter-spacing: .06em; color: var(--cyan); border-bottom: 2px solid var(--cyan); white-space: nowrap; }
+.tbl th button { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; min-height: 40px; } /* arrow always right of the label */
+.tbl th button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.tbl th i { font-style: normal; font-size: 9px; color: var(--text-mute); opacity: .6; }
+.tbl th[aria-sort] { text-shadow: 0 0 6px var(--cyan); }
+.tbl th[aria-sort] i { color: var(--cyan); opacity: 1; }
+.tbl td { height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl.dense td { height: 33px; }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl .num { text-align: right; } .tbl td.num { font-family: ui-monospace, monospace; }
+.tbl td { overflow: hidden; text-overflow: ellipsis; }
+.tbl-wrap { position: relative; }
+.tbl tbody tr { user-select: none; }
+.tbl tbody tr:focus-visible { outline: 1px solid var(--cyan); outline-offset: -1px; }
+.tbl tbody tr.held td { background: color-mix(in srgb, #b45aff 10%, var(--surface-2)); }
+.tbl-ring { position: absolute; pointer-events: none; transition: box-shadow 120ms ease-out, scale 160ms cubic-bezier(.2,.8,.2,1); }
+.tbl-ring.lit { scale: 1.03; }   /* grows with the lifted row; the lightning canvas copies this scale */
+.tbl-ring.lit { box-shadow: inset 0 0 0 1px rgba(180,110,255,.8), inset 0 0 10px rgba(170,90,255,.25); } /* held row: steady purple 'pressed' edge under the arcs */   /* anchor for the lightning canvas while a row is held */
+.tbl i.gl { font-style: normal; visibility: hidden; position: relative; }
+.tbl i.gl.on { visibility: visible; }
+.tbl i.gl.cur::after { content: ''; position: absolute; left: 0; right: 0; bottom: .1em; height: 2px; visibility: visible; /* DOS underscore cursor */
+  background: currentColor; animation: dos-blink 260ms steps(1) infinite; }
+@keyframes dos-blink { 50% { opacity: 0; } }
+.tbl .tag.hit { text-shadow: 0 0 6px var(--edge); box-shadow: 0 0 8px color-mix(in srgb, var(--edge) 45%, transparent); } /* medium emphasis on the whole tag: no extra element, no shift */
+.tbl-jump { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-mute); }
+.tbl-jump[hidden] { display: none; }
+.tbl-jump input { width: 64px; height: 36px; padding: 0 8px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); font: inherit; -moz-appearance: textfield; }
+.tbl-jump input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.tbl-jump input:focus { outline: 0; border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+.tbl-jump button { width: 32px; height: 36px; color: var(--cyan); background: none; border: 1px solid var(--line); cursor: pointer; }
+.tbl-jump button:hover, .tbl-jump button:focus-visible { border-color: var(--cyan); outline: 0; }
+.tbl mark.hit { color: var(--cyan); background: none; text-shadow: 0 0 6px color-mix(in srgb, var(--cyan) 70%, transparent); } /* medium emphasis */
+.tbl tbody tr { cursor: pointer; }
+.tbl tbody td:first-child { transition: box-shadow 120ms ease-out; }
+.tbl .tbl-pick { width: 44px; padding-top: 0; padding-bottom: 0; } .tbl .tbl-pick .check { min-width: 44px; justify-content: center; gap: 0; }   /* selection column: the 44px label is the whole tap target */
+@media (hover: hover) { .tbl tbody tr:not(.empty):hover td { background: var(--surface-2); }
+  .tbl tbody tr:not(.empty):hover td:first-child { box-shadow: inset 2px 0 0 var(--cyan); } }
+.tbl tbody tr[aria-selected="true"] td { color: var(--cyan); text-shadow: 0 0 6px rgba(31,216,230,.5); }
+.tbl tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 0 var(--cyan), inset 6px 0 6px -4px var(--cyan); }
+.tbl .tag { height: 22px; font-size: 12px; }
+.tbl tr.empty td { text-align: center; color: var(--text-mute); height: 88px; cursor: default; }
+.tbl-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px 0; border-top: 1px solid var(--line); }
+.tbl-pg { min-width: 0; margin-right: auto; }
+.tbl-size { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-mute); }
+.tbl-size .dd { width: 64px; }
+.tbl-size .dd-list { top: auto; bottom: 100%; }
+
+.copy-btn.done { color: var(--green); text-shadow: 0 0 6px color-mix(in srgb, var(--green) 60%, transparent); }
+.copy-btn.fail { color: var(--red); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* table row drag: the held row lifts out like a slab, the others slide aside to leave its slot */
+.tbl tbody.dragging tr:not(.lifted) { transition: transform 160ms cubic-bezier(.2,.8,.2,1); }
+.tbl-float { position: absolute; z-index: 6; margin: 0; pointer-events: none; table-layout: fixed; background: none;   /* the lifted row: floats over the frame, grows from its centre */
+  scale: 1.03; transform-origin: center; filter: drop-shadow(0 14px 10px rgba(0,0,0,.75)) drop-shadow(0 4px 3px rgba(0,0,0,.6)) drop-shadow(0 0 8px rgba(170,90,255,.4));
+  animation: tbl-lift 160ms cubic-bezier(.2,.8,.2,1); }
+@keyframes tbl-lift { from { scale: 1; filter: drop-shadow(0 0 0 rgba(0,0,0,0)) drop-shadow(0 0 0 rgba(0,0,0,0)) drop-shadow(0 0 0 rgba(170,90,255,0)); } }
+.tbl-float td { border-bottom: 0; background: color-mix(in srgb, #b45aff 14%, var(--surface-2)); box-shadow: inset 0 1px 0 rgba(230,210,255,.25); }
+.tbl-float td:first-child { box-shadow: inset 2px 0 0 var(--cyan), inset 0 1px 0 rgba(230,210,255,.25); }   /* the cyan bar travels with the row */
+/* table pick column, button mode: 선택 ↔ 선택됨 toggle (aria-pressed), 44px tap target */
+.tbl[data-pick="button"] .tbl-pick { width: 84px; }
+.tbl-pick-btn { min-width: 64px; height: 30px; padding: 0 8px; font: inherit; font-size: 12px; color: var(--text-mute); background: none; border: 1px solid var(--line); cursor: pointer; position: relative; }
+.tbl-pick-btn::before { content: ''; position: absolute; inset: -7px 0; }   /* 44px tall hit area */
+.tbl-pick-btn[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 6px color-mix(in srgb, var(--cyan) 40%, transparent); }
+.tbl-pick-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }

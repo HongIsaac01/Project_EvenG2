@@ -1,0 +1,17 @@
+/**
+ * @file    css/components/input.css
+ * @brief   Text inputs (.field, textarea, composer).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* Inputs */
+.field { display: block; margin-bottom: 16px; }
+.field span { display: block; font-size: 13px; color: var(--text-mute); margin-bottom: 6px; }
+.field input, .composer textarea {
+  width: 100%; padding: 12px 14px; font: inherit; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 0; outline: none;
+}
+.field input { height: 48px; }
+.composer textarea { resize: vertical; }
+.field input:focus, .composer textarea:focus { border-color: var(--cyan); box-shadow: var(--glow-cyan); }

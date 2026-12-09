@@ -1,0 +1,13 @@
+/**
+ * @file    css/components/switch.css
+ * @brief   Switch (.switch, role=switch).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* Switch */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch { flex: none; width: 50px; height: 28px; background: var(--line); position: relative; transition: background .2s, box-shadow .2s; }
+.switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; background: var(--text); transition: transform .2s; }
+.switch.on { background: var(--green); box-shadow: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--green) 55%, transparent)); }
+.switch.on::after { transform: translateX(22px); background: var(--bg); }

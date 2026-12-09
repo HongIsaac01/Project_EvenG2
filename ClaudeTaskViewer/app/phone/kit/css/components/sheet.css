@@ -1,0 +1,23 @@
+/**
+ * @file    css/components/sheet.css
+ * @brief   Bottom sheet (.sheet) and the frame-over-outline rule.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* Sheets */
+.sheet-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .65); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--magenta); box-shadow: 0 -4px 24px rgba(204, 34, 171, .2); padding: 22px 20px 32px; }
+/* A bracket frame replaces the component's own outline: drop borders set by later component rules (e.g. the sheet's top line). */
+.frame-single.frame-single, .frame-double.frame-double { border: 0; }
+/* Sheets stay edge-to-edge: full backing, no inset hairline — the brackets sit on top. */
+.sheet.frame-single, .sheet.frame-double { background: var(--surface); outline: 0; }
+.sheet.frame-single::before, .sheet.frame-single::after { inset: -2px; } /* inner bracket moved out onto the very edge */
+.sheet .body { margin: 8px 0 16px; color: var(--text); font-size: 15px; }
+.sheet.help { max-height: 85vh; overflow-y: auto; }
+.sheet.help h3 { margin: 20px 0 6px; color: var(--cyan); }
+.sheet.help p { font-size: 14px; line-height: 21px; color: var(--text-mute); margin-bottom: 6px; }
+.sheet.help .btn-primary { margin-top: 20px; }
+.steps { margin: 0 0 12px 20px; color: var(--text); font-size: 14px; line-height: 22px; }
+.steps li::marker { color: var(--magenta); }
+code, .steps code, .sheet.help code { background: var(--surface-2); border: 1px solid var(--line); padding: 0 4px; font-size: 12px; color: var(--cyan); }

@@ -1,0 +1,17 @@
+/**
+ * @file    css/components/glass.css
+ * @brief   Holographic glass for HUD boxes (.glass): see-through tinted glass, heavy blur, a sheen across the top-left,
+ *          faint scanlines, a bright inner top rim and a lilac glow from below. Uses background + box-shadow only,
+ *          so it stacks with .frame-double / .frame-single (they own ::before / ::after).
+ * @see     DESIGN.md › Page patterns › Holographic glass
+ */
+.glass {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 28%, transparent 40%),
+    repeating-linear-gradient(0deg, rgba(184, 255, 232, .025) 0 1px, transparent 1px 3px),
+    linear-gradient(160deg, rgba(94, 230, 192, .10), rgba(169, 154, 240, .06) 45%, rgba(10, 20, 32, .35));
+  backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 1px rgba(184, 255, 232, .06),
+    inset 0 -20px 40px -30px rgba(233, 162, 242, .35), 0 8px 28px rgba(0, 0, 0, .35);
+}
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }

@@ -1,0 +1,42 @@
+/**
+ * @file    css/base/tokens.css
+ * @brief   Design tokens: colors, glow, type scale, spacing, motion as CSS custom properties.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+:root {
+  /* Type scale: px at FHD 1920 → px at 360 phone, linear between (DESIGN.md §Typography) */
+  --fs-display: clamp(26px, calc(26px + 6 * (100cqw - 360px) / 1560), 32px); --lh-display: 1.125;
+  --fs-title: clamp(20px, calc(20px + 4 * (100cqw - 360px) / 1560), 24px); --lh-title: 1.17;
+  --fs-subtitle: clamp(15px, calc(15px + 1 * (100cqw - 360px) / 1560), 16px); --lh-subtitle: 1.25;
+  --fs-label: clamp(15px, calc(15px + 1 * (100cqw - 360px) / 1560), 16px); --lh-label: 1.25;
+  --fs-chip: clamp(12px, calc(12px + 0 * (100cqw - 360px) / 1560), 12px); --lh-chip: 1.33;
+  --fs-body: clamp(14px, calc(14px + 1 * (100cqw - 360px) / 1560), 15px); --lh-body: 1.53;
+  --ls-display: .02em; --ls-title: .02em; --ls-subtitle: .04em; --ls-label: .06em; --ls-chip: .06em; --ls-body: 0; --ls-small: 0;
+  --fs-small: clamp(12px, calc(12px + 1 * (100cqw - 360px) / 1560), 13px); --lh-small: 1.46;
+  /* Color scales (500 = base) */
+  --cyan-700: #b8ffe8; --cyan-300: #1f8a72; --green-700: #e0ffa0; --yellow-700: #fff08c; --red-700: #ed7286; --red-300: #882336; --neutral-400: #2c4f4a;
+  --bg: #051412; --surface: #0a201d; --surface-2: #112d29; --line: #1f4741;
+  --text: #e6f2ee; --text-mute: #8db2aa;
+  --cyan: #5ee6c0; --green: #c4ff4a; --yellow: #ffe02e; --magenta: #e9a2f2; --red: #e63553; --violet: #a99af0;
+  --pixel: 'Silver', 'DosStory', sans-serif; /* titles, labels */
+  --glow-cyan: 0 0 12px rgba(94, 230, 192, .45);
+  font-family: 'TerrarumSansBitmap', 'DosStory', sans-serif; /* body */
+  -webkit-font-smoothing: none;
+  font-size: var(--fs-body); line-height: var(--lh-body);
+  color: var(--text); background: var(--bg);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  min-height: 100dvh;
+  word-break: keep-all; overflow-wrap: anywhere; /* Korean wraps by word; only an over-long token may break */
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 70% at 50% 0%, #0f4a3e 0%, transparent 60%),
+    radial-gradient(80% 50% at 90% 100%, #2a2350aa 0%, transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }

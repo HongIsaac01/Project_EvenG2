@@ -1,0 +1,16 @@
+/**
+ * @file    css/components/chip.css
+ * @brief   Filter chip (.chip, aria-pressed).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Chip (filter): a tag you can toggle; several can be on at once. Off = muted outline. On = neon outline, 12% tint, glow, pixel ✓. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { --edge: var(--cyan); display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line);
+  color: var(--text-mute); font-family: var(--pixel); font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; transition: border-color 120ms, color 120ms, background 120ms; }
+.chip::before { content: ''; flex: none; width: 0; margin-right: 0; height: 8px; /* ✓ + label stay centered as a group; the label slides right as ✓ grows */ background: currentColor; transition: width 120ms, margin-right 120ms;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 1h2v2H7v1H6v1H5v1H4v1H2V6H1V5H0V3h2v1h1v1h1V4h1V3h1z'/%3E%3C/svg%3E") left / 8px 8px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M6 1h2v2H7v1H6v1H5v1H4v1H2V6H1V5H0V3h2v1h1v1h1V4h1V3h1z'/%3E%3C/svg%3E") left / 8px 8px no-repeat; }
+.chip[aria-pressed="true"] { border-color: var(--edge); color: var(--edge); background: color-mix(in srgb, var(--edge) 12%, transparent); box-shadow: 0 0 8px color-mix(in srgb, var(--edge) 35%, transparent); }
+.chip[aria-pressed="true"]::before { width: 8px; margin-right: 6px; }

@@ -1,0 +1,140 @@
+/**
+ * @file    css/page-shell.css
+ * @brief   Opt-in page preset: the one-screen HUD site look (reference build: the portfolio).
+ *          Load AFTER cyberpunk.css. Not imported by cyberpunk.css because it styles <body> and <main>.
+ *          Layout: left HUD column (orb · file · nav) | one main panel per screen | terminal bar under it.
+ * @see     DESIGN.md › Page shell (site preset), › Vertical centering
+ */
+
+/* ---------- tokens: page sizes (desktop is one step above the kit tokens) ---------- */
+:root {
+  --main-l: 190px;          /* main panel left edge = HUD column (16 + 158 + 16) */
+  --hud-w: 158px;           /* every left HUD box has this width */
+  --gap-page: 16px;         /* outer page margin, HUD gap */
+  --term-h: 52px;           /* terminal bar height */
+}
+@media (min-width: 1024px) {
+  :root { --fs-label: 19px; --fs-chip: 15px; --fs-subtitle: 19px; --fs-title: 26px; --fs-display: 36px; }
+}
+html { overflow: hidden; container-type: inline-size; }
+body { overflow-x: clip; }  /* clip, not hidden: hidden turns body into a scroll container */
+a { color: inherit; text-decoration: none; }
+main { display: flow-root; padding: 0 20px 0 var(--main-l); }
+
+/* ---------- background depth: vignette + 48px grid + 96px dots, fixed, below notice ---------- */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 35%, transparent 40%, rgba(0, 0, 0, .65) 100%),
+    radial-gradient(circle, color-mix(in srgb, var(--cyan) 10%, transparent) 1.5px, transparent 2px) 0 0 / 96px 96px,
+    linear-gradient(color-mix(in srgb, var(--cyan) 3.5%, transparent) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, color-mix(in srgb, var(--cyan) 3.5%, transparent) 1px, transparent 1px) 0 0 / 48px 48px; }
+
+/* ---------- main panel: one section = one screen ---------- */
+.sec, .hero { position: relative; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column;
+  height: calc(100dvh - 32px - var(--term-h) - 12px); margin: var(--gap-page) 0; padding: 40px 32px 20px; }
+.hero { justify-content: center; gap: 14px; padding-inline: 48px; }
+main > section:not(.cur) { display: none; }   /* one panel at a time, opened from the NAV through the terminal */
+main > section.frame-double { --edge: var(--yellow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cyan) 4%, transparent), transparent 40%) 2.5px 2.5px / calc(100% - 5px) calc(100% - 5px) no-repeat,
+    color-mix(in srgb, var(--surface) 35%, transparent); }
+/* reading size: body ×1.4 of kit tokens inside panels */
+.sec { --fs-body: clamp(20px, calc(20px + 1 * (100cqw - 360px) / 1560), 21px); --fs-small: clamp(17px, calc(17px + 1 * (100cqw - 360px) / 1560), 18px); font-size: var(--fs-body); }
+.sys-label { position: absolute; top: 10px; right: 14px; font-family: var(--pixel); font-size: var(--fs-chip); letter-spacing: var(--ls-label); color: var(--text-mute); }
+.sec-no { font-family: var(--pixel); color: var(--magenta); font-size: clamp(24px, 3vw, 32px); letter-spacing: var(--ls-label); }
+.sec-title { font-family: var(--pixel); font-weight: normal; font-size: clamp(36px, 5.5vw, 64px); letter-spacing: .04em; color: var(--text); margin-bottom: 16px; min-height: 1.1em; }
+.sec-pager { margin-top: auto; display: flex; justify-content: center; align-items: center; min-height: 56px; flex: none; }
+/* glass cards inside panels: translucent surface, blurred backdrop, lit top edge */
+main > section .card { background-color: color-mix(in srgb, var(--surface) 55%, transparent); backdrop-filter: blur(6px) saturate(1.2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cyan) 22%, transparent), inset 0 0 24px color-mix(in srgb, var(--cyan) 6%, transparent); }
+
+/* ---------- hero ---------- */
+.hero-sys { font-family: var(--pixel); color: var(--green); font-size: 32px; }
+.hero-name { font-family: var(--pixel); font-weight: bold; font-size: clamp(44px, 9vw, 120px); line-height: 1; letter-spacing: .02em; color: var(--text); }
+.hero-role { font-family: var(--pixel); font-size: var(--fs-display); color: var(--magenta); }
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.hero-cta a { width: auto; min-height: 44px; min-width: 180px; padding: 0 28px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- left HUD column (all .glass, width --hud-w) ---------- */
+.hud-who { font-family: var(--pixel); font-size: 15px; color: var(--cyan); letter-spacing: var(--ls-label); margin-bottom: 6px; }
+.orb-hud { position: fixed; left: var(--gap-page); top: var(--gap-page); z-index: 30; width: var(--hud-w); height: 176px; box-sizing: border-box; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--cyan) 30%, transparent); }
+.orb-hud .orb { display: block; width: 100%; height: 100%; }
+.hud-menu { position: fixed; left: var(--gap-page); bottom: var(--gap-page); z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; min-width: 150px; --edge: var(--cyan); }
+.hud-menu a { font-family: var(--pixel); font-size: var(--fs-label); letter-spacing: var(--ls-label); color: var(--text-mute); padding: 6px 8px; min-height: 32px; display: flex; align-items: center; transition: color .2s; }
+.hud-menu a::before { content: '▸'; margin-right: 8px; opacity: 0; color: var(--cyan); position: relative; top: calc(.13em - 1px); }   /* see Vertical centering: marker beside caps */
+.hud-menu a:hover, .hud-menu a:focus-visible, .hud-menu a.on { color: var(--cyan); text-shadow: var(--glow-cyan); }
+.hud-menu a.on::before, .hud-menu a:hover::before { opacity: 1; }
+
+/* file HUD: document chip, bobbing arrow, kit .ld-line progress, status line. Disabled after one download. */
+.dl-hud { position: fixed; left: var(--gap-page); top: 204px; z-index: 30; width: var(--hud-w); box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.dl-file { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 12px 8px; color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); transition: border-color .2s, box-shadow .2s, background .2s; }
+.dl-file:hover, .dl-file:focus-visible { border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 8%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 35%, transparent); outline: none; }
+.dl-doc { position: relative; width: 46px; height: 58px; box-sizing: border-box; padding-bottom: 5px; display: grid; place-items: end center;
+  background: color-mix(in srgb, var(--cyan) 12%, var(--bg)); border: 1.5px solid var(--cyan); clip-path: polygon(0 0, 70% 0, 100% 24%, 100% 100%, 0 100%); }
+.dl-doc::before { content: ''; position: absolute; right: 0; top: 0; width: 30%; height: 24%; background: var(--cyan); opacity: .5; }
+.dl-doc b { font-family: var(--pixel); font-weight: normal; font-size: 14px; color: var(--bg); background: var(--magenta); padding: 0 3px; }
+.dl-meta { display: grid; line-height: 1.25; } .dl-meta b { font-family: var(--pixel); font-weight: normal; font-size: 16px; letter-spacing: .06em; color: var(--cyan); } .dl-meta small { font-size: 13px; color: var(--text-mute); }
+.dl-arrow { width: 22px; height: 22px; background: var(--green); animation: dl-bob 1.4s ease-in-out infinite;
+  --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 1h2v8l3-3 1.4 1.4L8 12.8 2.6 7.4 4 6l3 3zM2 14h12v2H2z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+@keyframes dl-bob { 50% { translate: 0 3px; } }
+.dl-hud .ld-line { margin-top: 0; --edge: var(--green); }   /* the frame sets --edge to its dim outline: reset or the trace is invisible */
+.dl-st { font-family: var(--pixel); font-size: 13px; text-align: center; letter-spacing: var(--ls-label); color: var(--text-mute); } .dl-hud.go .dl-st { color: var(--green); }
+[aria-disabled="true"].dl-file, .hero-cta a[aria-disabled="true"] { opacity: .4; pointer-events: none; filter: grayscale(1); }
+@media (max-height: 820px) { .dl-hud { display: none; } }   /* never overlap the NAV on short screens */
+
+/* ---------- terminal bar under the main panel (same left/right edges) ---------- */
+.term-bar { position: fixed; left: var(--main-l); right: 20px; bottom: 12px; height: var(--term-h); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  font-family: var(--pixel); font-size: 22px; color: var(--text); white-space: pre; overflow: hidden; border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent); }
+.term-ps { color: var(--green); } .term-out { color: var(--cyan); }
+.term-err { color: var(--red); text-shadow: 0 0 8px color-mix(in srgb, var(--red) 60%, transparent); }
+.term-cur { width: 2px; height: 1.1em; margin-left: 2px; background: var(--cyan); animation: blink .8s steps(1) infinite; flex: none; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------- phone (≤ 720px): NAV on top as a bar, terminal at the bottom, side HUDs hidden ---------- */
+@media (max-width: 720px) {
+  :root { --main-l: 14px; } main { padding: calc(var(--hud-h, 0px) + 4px) 14px 0; }
+  .orb-hud, .dl-hud { display: none; }
+  .hud-menu { left: 14px; right: 14px; top: 6px; bottom: auto; flex-direction: row; flex-wrap: wrap; align-items: center; min-width: 0; padding: 10px 12px 8px; gap: 0 4px; }
+  .hud-who { width: 100%; margin-bottom: 0; font-size: 14px; }
+  .hud-menu a { min-height: 40px; padding: 8px 7px; font-size: 15px; } .hud-menu a::before { display: none; }
+  .term-bar { left: 14px; right: 14px; bottom: 6px; } .term-ps { font-size: .8em; }
+  .sec, .hero { padding: 36px 16px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .dl-arrow, .term-cur { animation: none; } }
+/* HUD column v2: every left HUD is 158 wide; orb HUD carries a label (NODE // MAP); file HUD fixed 276 tall;
+   NAV fills from under the file HUD to the bottom with its links spread evenly (file HUD hides below 890px height) */
+.proc-list .orb { flex: 1; min-height: 0; height: auto; }
+.hud-menu { width: 158px; min-width: 0; box-sizing: border-box; }   /* natural height, bottom-anchored */
+@media (max-width: 720px) { .hud-menu { width: auto; } }
+
+/* ---- floppy download (v2): disk icon + drive; the disk slides up into the slot while .ld-line fills ---- */
+/* file HUD icon: a 3.5" floppy (cut corner, metal shutter with its window, white label carrying the type) */
+.dl-doc { width: 50px; height: 50px; padding: 0; background: color-mix(in srgb, var(--cyan) 22%, #0b1a1c); border: 1.5px solid var(--cyan);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); display: block; position: relative; box-sizing: border-box; }
+.dl-doc::before { content: ''; position: absolute; left: 12px; top: -1px; width: 22px; height: 15px; opacity: 1;
+  background: linear-gradient(90deg, transparent 13px, #0b1a1c 13px 18px, transparent 18px), linear-gradient(#b8c4c8, #8a969b); }   /* shutter + window */
+.dl-doc b { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 20px; display: grid; place-items: center; background: #e9efe9; color: var(--bg);
+  font-size: 12px; padding: 0; background-image: repeating-linear-gradient(transparent 0 6px, color-mix(in srgb, var(--cyan) 35%, transparent) 6px 7px); }
+.dl-doc::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 3px; height: 4px; background: #0b1a1c; }   /* write-protect notch */
+/* floppy drive in the file HUD: a slim drive bar with its slot on the bottom edge; the disk waits under it with a
+   yellow → lime → mint → violet gradient running round its outline, nudges upward, then slides up into the slot */
+.dl-arrow { display: none; }
+.dl-drive { position: relative; width: 66px; height: 12px; background: linear-gradient(#2a3338, #161d21); border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent); }
+.dl-slot { position: absolute; left: 6px; right: 6px; bottom: -1px; height: 3px; background: #000; }   /* the slot, on the edge facing the disk */
+.dl-led { position: absolute; right: 5px; top: 3px; width: 4px; height: 4px; background: #12301c; }
+.dl-hud.rw .dl-led { background: var(--green); box-shadow: 0 0 6px var(--green); animation: dl-led-rw .18s steps(2) infinite; }
+@keyframes dl-led-rw { 50% { opacity: .25; } }
+.dl-bay { display: block; width: 66px; height: 62px; overflow: hidden; padding-top: 9px; margin-top: -9px; box-sizing: border-box; }   /* pulled up over the grid gap so the clip edge IS the slot: the disk disappears exactly into it */
+@property --dl-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.dl-disk { display: block; width: 50px; height: 50px; margin: 0 auto; padding: 1px; box-sizing: border-box;
+  background: conic-gradient(from var(--dl-a), color-mix(in srgb, var(--yellow) 55%, transparent), color-mix(in srgb, var(--green) 55%, transparent), color-mix(in srgb, var(--cyan) 55%, transparent), color-mix(in srgb, var(--violet) 55%, transparent), color-mix(in srgb, var(--yellow) 55%, transparent));
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  transition: transform .7s cubic-bezier(.5, 0, .3, 1); animation: dl-run 3s linear infinite, dl-nudge 1.6s ease-in-out infinite; }
+.dl-disk .dl-doc { width: 100%; height: 100%; border: 0; clip-path: polygon(0 0, calc(100% - 7.5px) 0, 100% 7.5px, 100% 100%, 0 100%); }
+@keyframes dl-run { to { --dl-a: 360deg; } }
+@keyframes dl-nudge { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -3px; } }
+.dl-hud.ins .dl-disk { transform: translateY(-60px); animation: dl-run 3s linear infinite; }
+.dl-hud.go:not(.ins) .dl-disk { animation: none; }
+@media (prefers-reduced-motion: reduce) { .dl-disk { transition: none; animation: none; } }

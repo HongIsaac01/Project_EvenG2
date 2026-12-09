@@ -1,0 +1,23 @@
+/**
+ * @file    css/base/type.css
+ * @brief   Type roles (.t2 / .t5 / body / .small / .muted) and section titles.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* Type */
+.t2, .t5, .section-title, .badge, .btn-primary, .btn-weak, .btn-weak-grey, .btn-danger, .text-btn {
+  font-family: var(--pixel); -webkit-font-smoothing: none; font-smooth: never;
+}
+.t2 { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: 400; color: var(--magenta); text-shadow: 0 0 8px rgba(204, 34, 171, .6); letter-spacing: var(--ls-display); }
+.t5 { font-size: var(--fs-subtitle); line-height: var(--lh-subtitle); font-weight: 400; letter-spacing: var(--ls-subtitle); }
+.t5::before, .section-title::before { content: ''; display: inline-block; width: 3px; height: 14px; margin-right: 8px; background: var(--magenta); box-shadow: 0 0 6px var(--magenta); vertical-align: middle; flex: none; } /* section titles are flex: bar and text share one center */
+.muted { color: var(--text-mute); font-size: var(--fs-small); }
+.small { font-size: var(--fs-small); line-height: var(--lh-small); }
+.strong { font-weight: 600; color: var(--text); }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.top-side { display: flex; align-items: center; gap: 8px; }
+main { padding: 0 20px; }
+.sub { display: flex; align-items: center; gap: 8px; margin: 12px 0 20px; }
+.section-title { display: flex; align-items: center; margin: 28px 0 10px; font-size: var(--fs-subtitle); line-height: var(--lh-subtitle); letter-spacing: var(--ls-subtitle); }

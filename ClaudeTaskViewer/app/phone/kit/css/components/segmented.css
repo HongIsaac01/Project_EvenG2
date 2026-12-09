@@ -1,0 +1,14 @@
+/**
+ * @file    css/components/segmented.css
+ * @brief   Segmented buttons (.seg).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Segmented buttons: equal-width cells (whole row shares the width evenly), pressed = brighter outline.
+ *  @note  Long labels wrap centered; script fitSeg() steps the font down (to 0.8em) when a label wraps. */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.seg button { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); color: var(--text-mute); font-size: 13px; line-height: 1.2;
+  text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.seg button[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
+.seg button.tight { font-size: 11px; }

@@ -1,0 +1,72 @@
+# Push a tag like `server-v0.7.0` -> GitHub Release with the Windows installer (.exe) and the Linux package (.deb).
+name: Release app
+
+on:
+  push:
+    tags: ['server-v*']
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: 22.12.0 # bundled into ctv and shipped as the private Node used for Cloudflare deploy
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: ClaudeTaskViewer, shell: bash } }
+    steps:
+      - name: Checkout # plain git: actions/checkout can't fetch SHA-256 repositories
+        working-directory: .
+        shell: bash
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}' }
+      - name: Check tag matches server/package.json version
+        run: |
+          v=$(node -p "require('./server/package.json').version")
+          [ "server-v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME != server-v$v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - run: npm --prefix server ci
+      - run: npm --prefix server test
+      - run: node server/build-app.mjs
+      - name: Private Node (wrangler only)
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o node.zip "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-win-x64.zip"
+          unzip -q node.zip && mv "node-v$NODE_VERSION-win-x64" release/app/node
+      - name: Installer
+        shell: pwsh
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DAppVersion=$env:VERSION installer\ctv.iss'
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: ClaudeTaskViewer/release/*.exe }
+
+  linux:
+    runs-on: ubuntu-22.04 # older glibc: the binary runs on more distros
+    defaults: { run: { working-directory: ClaudeTaskViewer } }
+    steps:
+      - name: Checkout # plain git: actions/checkout can't fetch SHA-256 repositories
+        working-directory: .
+        shell: bash
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}' }
+      - run: npm --prefix server ci
+      - run: npm --prefix server test
+      - run: node server/build-app.mjs
+      - name: Private Node (wrangler only)
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.xz" | tar -xJ
+          mv "node-v$NODE_VERSION-linux-x64" release/app/node
+      - run: installer/build-deb.sh "$(node -p "require('./server/package.json').version")"
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: ClaudeTaskViewer/release/*.deb }
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "VoiceDeck ${GITHUB_REF_NAME#server-v}" --generate-notes

@@ -1,0 +1,13 @@
+/**
+ * @file    css/components/toast.css
+ * @brief   Toast (.toast / .toast.err).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Toast: one line, bottom center, edge = status color, slides up 8px; auto-hides after 3s. */
+@keyframes vd-toast { from { transform: translateY(8px); opacity: 0; } }
+.toast { --edge: var(--green); display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface);
+  border: 1px solid var(--edge); color: var(--text); box-shadow: 0 0 10px color-mix(in srgb, var(--edge) 30%, transparent); animation: vd-toast 200ms ease-out; }
+.toast.err { --edge: var(--red); }
+.toast .icon { color: var(--edge); width: 1em; height: 1em; vertical-align: 0; }

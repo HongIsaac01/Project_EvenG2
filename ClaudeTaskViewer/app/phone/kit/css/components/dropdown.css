@@ -1,0 +1,22 @@
+/**
+ * @file    css/components/dropdown.css
+ * @brief   Dropdown (.dd): bracket ride, underline, list drop.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Dropdown: trigger keeps the default bracket pair (bottom-left + top-right) only. Opening (script dropdown()):
+ *         top-right bracket rides down the right edge to the bottom-right; when it passes the left bracket's top, the left
+ *         bracket folds down too; both run along the bottom into one full underline; then the list drops like a panel. */
+.dd { position: relative; }
+.dd-btn { --edge: var(--cyan); position: relative; display: flex; width: 100%; align-items: center; justify-content: space-between;
+  min-height: 44px; padding: 0 16px; color: var(--text); background: var(--surface); }
+
+.dd.riding .dd-btn::before, .dd.open .dd-btn::before, .dd.riding .dd-btn::after, .dd.open .dd-btn::after { opacity: 0; } /* both brackets give way to the stroke / underline */
+/* open: one underline 2px in from the sides (same line as the brackets), scratched at both ends */
+.dd.open .dd-btn { background: linear-gradient(to right, transparent 0 1px, var(--edge) 1px 2px, transparent 2px 3px, var(--edge) 3px 5px, transparent 5px 6px, var(--edge) 6px 9px, transparent 9px 10px, var(--edge) 10px calc(100% - 10px), transparent calc(100% - 10px) calc(100% - 9px), var(--edge) calc(100% - 9px) calc(100% - 6px), transparent calc(100% - 6px) calc(100% - 5px), var(--edge) calc(100% - 5px) calc(100% - 3px), transparent calc(100% - 3px) calc(100% - 2px), var(--edge) calc(100% - 2px) calc(100% - 1px), transparent calc(100% - 1px)) 2px calc(100% - 2px) / calc(100% - 4px) 1px no-repeat, var(--surface); }
+.dd .ride { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.dd .ride polyline { fill: none; stroke: var(--edge, var(--cyan)); stroke-width: 1; shape-rendering: crispEdges; }
+.dd-list { list-style: none; margin: 0 2px; background: var(--surface); overflow: hidden; } /* same width as the underline */
+.dd-list li button { display: block; width: 100%; min-height: 33px; padding: 0 16px; text-align: left; color: var(--text-mute); }
+.dd-list li button:hover, .dd-list li button[aria-selected="true"] { color: var(--cyan); background: var(--surface-2); }

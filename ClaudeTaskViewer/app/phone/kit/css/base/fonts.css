@@ -1,0 +1,26 @@
+/**
+ * @file    css/base/fonts.css
+ * @brief   Pixel fonts: DosStory (titles), Silver (labels), TerrarumSansBitmap (body).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+@font-face {
+  font-family: 'DosStory';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/DOSIyagiMedium.woff2') format('woff2');
+  font-display: swap;
+}
+/* Silver by Poppy Works (CC BY 4.0, attribution required). No CDN: download Silver.ttf from itch.io into fonts/. */
+/* Silver-VD.ttf = Silver with Hangul glyphs moved down 100 units, so Hangul's visual center (pixel weight sits high)
+   matches the Latin caps' center (450 of upm 1900). One face, centered on 450: Korean, English and mixed labels all center. */
+@font-face {
+  font-family: 'Silver';
+  src: url('../../fonts/Silver-VD.ttf?v=2') format('truetype');
+  ascent-override: 78.9%; descent-override: 31.6%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'TerrarumSansBitmap';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2606-1@1.1/TerrarumSansBitmap.woff2') format('woff2');
+  font-display: swap;
+}

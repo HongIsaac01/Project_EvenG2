@@ -1,0 +1,13 @@
+/**
+ * @file    css/base/a11y.css
+ * @brief   Icon box and 44px touch targets.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* Icons: any kind (pixel image, Unicode symbol, emoji) sits in the same 1em square box, centered. */
+.icon { display: inline-flex; width: 1.25em; height: 1.25em; align-items: center; justify-content: center; line-height: 1; vertical-align: -0.2em; flex: none; }
+.icon > img, .icon > svg { width: 100%; height: 100%; image-rendering: pixelated; }
+/* Touch: 44px minimum for anything tappable. */
+.text-btn, .row { min-height: 44px; }
+.switch { border: 8px solid transparent; background-clip: padding-box; box-sizing: content-box; } /* 66×44 hit area, 50×28 visual */

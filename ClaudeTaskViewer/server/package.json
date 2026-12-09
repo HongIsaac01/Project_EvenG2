@@ -1,0 +1,22 @@
+{
+  "name": "voicedeck-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PC side of VoiceDeck: local relay, Claude Code hook, cloud relay (Cloudflare Worker), optional local Whisper.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "relay": "node relay/server.mjs",
+    "token": "node relay/token.mjs",
+    "token:rotate": "node relay/token.mjs --rotate",
+    "qr": "node relay/qr.mjs",
+    "test": "node --test relay/summarize.test.mjs relay/hooks-install.test.mjs relay/history.test.mjs",
+    "deploy": "node worker/deploy.mjs",
+    "hooks": "node relay/hooks-install.mjs"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0"
+  }
+}

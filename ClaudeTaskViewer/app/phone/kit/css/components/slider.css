@@ -1,0 +1,19 @@
+/**
+ * @file    css/components/slider.css
+ * @brief   Slider (.slider): canvas fill + pixel thumb.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Slider: native range. Thick fill = white blended with a little neon cyan; thumb = pixel half-disc that unfolds
+ *         on hover (scaleX 0→1) and folds back; while hovered or dragged, pixel sparks crackle above and below the fill (script). */
+.slider { position: relative; height: 28px; --v: 40; }
+.slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; position: relative; z-index: 1; }
+.slider input::-webkit-slider-runnable-track { height: 4px; background: transparent; } /* the glass tube is drawn on the canvas */
+.slider input::-moz-range-track { height: 4px; background: transparent; }
+.slider input::-moz-range-progress { height: 4px; background: transparent; }
+/* The fill and the thumb are drawn on the canvas (script); the native thumb stays as an invisible 12×20 grab handle. */
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; margin-top: -8px; background: transparent; border: 0; }
+.slider input::-moz-range-thumb { width: 12px; height: 20px; border: 0; border-radius: 0; background: transparent; }
+.slider canvas { image-rendering: pixelated; position: absolute; left: 0; top: 0; width: calc(100% + 14px); height: 28px; pointer-events: none; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cyan) 70%, transparent)); }
+@media (prefers-reduced-motion: reduce) { .slider input::-webkit-slider-thumb { transition: none; } }

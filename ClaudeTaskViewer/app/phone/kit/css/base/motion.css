@@ -1,0 +1,8 @@
+/**
+ * @file    css/base/motion.css
+ * @brief   Reduced motion: every transition off.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

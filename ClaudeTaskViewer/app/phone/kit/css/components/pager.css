@@ -1,0 +1,44 @@
+/**
+ * @file    css/components/pager.css
+ * @brief   Pagination (.pager): pixel digit + underline, dots, energy arrows.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Pagination (.pager, script builds it). Groups of 10. Selected page = pixel number over an underline in the slider
+ *         plasma colors (white core, cyan halo); other pages = middle dots. Each group starts and ends with an end bar;
+ *         arrows (pixel chevron + bar) step to the previous / next group. Number + underline share one center with dots and bars. */
+.pager { --h: 28px; display: flex; align-items: center; gap: 2px; min-height: 44px; }
+.pager button { background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: inherit; font: inherit; }
+.pg { position: relative; width: 22px; height: 44px; display: grid; place-items: center; }
+.pg .num { position: absolute; left: 0; right: 0; top: calc(50% - var(--h) / 2); height: 20px; font-family: var(--pixel); font-size: 16px; line-height: 20px;
+  text-align: center; color: var(--text); opacity: 0; }
+.pg.on .num { opacity: 1; text-shadow: 0 0 4px var(--cyan); }
+.pg .mark { position: absolute; left: 50%; transform: translateX(-50%); top: calc(50% - 1.5px); width: 3px; height: 3px; background: var(--text-mute); }
+.pg:hover .mark { background: var(--cyan); }
+.pg.on .mark { top: calc(50% + var(--h) / 2 - 3px); width: 100%; height: 2px;
+  background: color-mix(in srgb, #fff 80%, var(--cyan)); box-shadow: 0 0 4px var(--cyan), 0 0 8px color-mix(in srgb, var(--cyan) 50%, transparent); }
+.pg:focus-visible { outline: 1px solid var(--cyan); outline-offset: -6px; }
+.pg-plasma { position: absolute; z-index: 1; pointer-events: none; image-rendering: pixelated; filter: drop-shadow(0 0 3px var(--cyan)); } /* in front of the number */
+.pg-end { width: 2px; height: var(--h); background: var(--neutral-400); margin: 0 6px; flex: none; }
+/* arrow: skip-style — a solid pixel triangle pointing out, butted against its own bar (|◀ · ▶|), same height family as the end bars */
+.pg-arrow { position: relative; width: 26px; height: 44px; flex: none; color: var(--cyan); overflow: hidden;
+  transition: width 320ms cubic-bezier(.2,.8,.2,1), opacity 320ms, transform 320ms cubic-bezier(.2,.8,.2,1); }
+.pager .pg-group { display: flex; gap: 2px; overflow: hidden; }
+.pg-arrow.off { width: 0; opacity: 0; pointer-events: none; }
+.pg-arrow.prev.off { transform: translateX(-10px); } .pg-arrow.next.off { transform: translateX(10px); }
+@media (prefers-reduced-motion: reduce) { .pg-arrow { transition: none; } }
+.pg-arrow::before { content: ''; position: absolute; top: calc(50% - 5px); width: 8px; height: 10px; background: currentColor; }
+.pg-arrow::after { content: ''; position: absolute; top: calc(50% - 5px); width: 2px; height: 10px; background: currentColor; }
+.pg-arrow.prev::before { left: 11px; clip-path: polygon(100% 0, 100% 100%, 0 50%); } .pg-arrow.prev::after { left: 7px; }
+.pg-arrow.next::before { right: 11px; clip-path: polygon(0 0, 100% 50%, 0 100%); } .pg-arrow.next::after { right: 7px; }
+.pg-arrow:hover { filter: drop-shadow(0 0 4px var(--cyan)); }
+.pg-arrow:focus-visible { outline: 1px solid var(--cyan); outline-offset: -4px; }
+/* arrow states: .charging = slid open, energy still filling (real shape hidden); .gone = broken up, waiting for the row to pull in */
+.pg-arrow.charging::before, .pg-arrow.charging::after, .pg-arrow.gone::before, .pg-arrow.gone::after { opacity: 0; }
+.pg-arrow.gone { transition: width 320ms cubic-bezier(.2,.8,.2,1); opacity: 1; transform: none; }
+.pg-arrow.charging .pg-plasma { filter: drop-shadow(0 0 3px var(--cyan)); }
+.pg-arrow:not(.charging) .pg-plasma { filter: none; } /* breaking up: background pixels must not glow */
+.pg-end { position: relative; } /* hosts the energy that gathers before an arrow comes out */
+.pg-end .pg-plasma { filter: drop-shadow(0 0 3px rgb(240, 230, 40)); }
+.pg-arrow.dissolving::before, .pg-arrow.dissolving::after { opacity: 0; } /* canvas draws the arrow while it breaks up */

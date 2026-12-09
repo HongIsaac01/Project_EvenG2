@@ -1,0 +1,102 @@
+/**
+ * @file    css/components/button.css
+ * @brief   Buttons: .btn-primary / .btn-weak / .btn-weak-grey / .btn-danger, .worn scratches, .btn-pair, .text-btn.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/* Buttons */
+/* Button rule (from 2.svg, not the svg itself):
+   - square box, top-right and bottom-left corners cut at 45° by --c (14px; 18px for tall buttons)
+   - 2px outline = one ring (outer cut shape minus inner cut shape, evenodd)
+   - the cut-off corner triangles hold thin stripes parallel to the cut, kept --gap away from the outline
+   - label centered both ways; transparent inside so it sits on any card */
+.btn-primary, .btn-weak, .btn-weak-grey, .btn-danger {
+  --edge: var(--cyan); --c: 14px; --b: 2px; --gap: 3px; --glow: 22%;
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 52px; padding: 0 calc(var(--c) + 8px); background: none; color: var(--edge);
+  font-size: var(--fs-label); line-height: 1; letter-spacing: var(--ls-label); text-transform: uppercase;
+  text-indent: calc(var(--ls-label) + .053em); /* tracking + Silver's extra 100-unit right side bearing sit after the last letter; indent the same so the ink centers */
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--edge) var(--glow), transparent));
+  transition: transform .12s, filter .15s;
+}
+.btn-primary::before, .btn-weak::before, .btn-weak-grey::before, .btn-danger::before, .btn-primary::after, .btn-weak::after, .btn-weak-grey::after, .btn-danger::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.btn-primary::before, .btn-weak::before, .btn-weak-grey::before, .btn-danger::before {
+  background: var(--edge);
+  clip-path: polygon(evenodd,
+    0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 0,
+    var(--b) var(--b), calc(100% - var(--c) - .83px) var(--b), calc(100% - var(--b)) calc(var(--c) + .83px),
+    calc(100% - var(--b)) calc(100% - var(--b)), calc(var(--c) + .83px) calc(100% - var(--b)), var(--b) calc(100% - var(--c) - .83px), var(--b) var(--b));
+}
+.btn-primary::after, .btn-weak::after, .btn-weak-grey::after, .btn-danger::after {
+  /* one stripe layer per corner, each counted from its own corner tip, so both corners match */
+  background:
+    repeating-linear-gradient(225deg, var(--edge) 0 1.5px, transparent 1.5px 4.5px) top right / var(--c) var(--c) no-repeat,
+    repeating-linear-gradient(45deg, var(--edge) 0 1.5px, transparent 1.5px 4.5px) bottom left / var(--c) var(--c) no-repeat;
+  -webkit-mask: linear-gradient(to bottom left, #000 calc(50% - var(--gap)), transparent 0) top right / var(--c) var(--c) no-repeat,
+                linear-gradient(to top right, #000 calc(50% - var(--gap)), transparent 0) bottom left / var(--c) var(--c) no-repeat;
+          mask: linear-gradient(to bottom left, #000 calc(50% - var(--gap)), transparent 0) top right / var(--c) var(--c) no-repeat,
+                linear-gradient(to top right, #000 calc(50% - var(--gap)), transparent 0) bottom left / var(--c) var(--c) no-repeat;
+  opacity: .8;
+}
+.btn-primary { animation: breathe 3.5s ease-in-out infinite; }
+.btn-weak { --edge: var(--cyan-300); color: var(--cyan); }
+.btn-weak-grey { --edge: var(--neutral-400); color: var(--text-mute); }
+.btn-danger { --edge: var(--red); }
+.btn-pair > * { --c: 12px; }
+.btn-primary:active, .btn-weak:active, .btn-weak-grey:active, .btn-danger:active { --glow: 55%; background: color-mix(in srgb, var(--edge) 12%, transparent); transform: scale(.98); animation: none; }
+@media (hover: hover) { .btn-primary:hover, .btn-weak:hover, .btn-weak-grey:hover, .btn-danger:hover { --glow: 40%; } }
+@keyframes breathe { 50% { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--edge) 38%, transparent)); } }
+
+/* Scratch rule (buttons with .worn; plain buttons stay clean): worn outline near the cut corners = irregular breaks + dimmed segments,
+   breaks on the diagonals, scratches across the corner stripes, and one fragment knocked 1px inward.
+   Ring holes are XOR-ed out of the ring; stripe scratches are XOR-ed out of the stripe triangles (they sit inside them). */
+.btn-primary.worn, .btn-weak.worn, .btn-weak-grey.worn, .btn-danger.worn {
+  --scratch: linear-gradient(to left, #000 0px 1px, transparent 1px 3px, rgba(0,0,0,.6) 3px 7px, transparent 7px 8px, #000 8px 10px, transparent 10px 13px, rgba(0,0,0,.6) 13px 15px, transparent 15px 19px, #000 19px 20px, transparent 20px 22px, rgba(0,0,0,.6) 22px 25px) right calc(var(--c) + 4px) top 0 / 25px 3px no-repeat,
+    linear-gradient(to bottom, rgba(0,0,0,.6) 0px 3px, transparent 3px 5px, #000 5px 7px, transparent 7px 10px, rgba(0,0,0,.6) 10px 12px, transparent 12px 14px, #000 14px 15px) right 0 top calc(var(--c) + 5px) / 3px 15px no-repeat,
+    linear-gradient(to right, rgba(0,0,0,.6) 0px 2px, transparent 2px 3px, #000 3px 5px, transparent 5px 8px, rgba(0,0,0,.6) 8px 12px, #000 12px 13px, transparent 13px 15px, #000 15px 16px, transparent 16px 20px, rgba(0,0,0,.6) 20px 22px) left calc(var(--c) + 4px) bottom 0 / 22px 3px no-repeat,
+    linear-gradient(to top, #000 0px 1px, transparent 1px 3px, rgba(0,0,0,.6) 3px 6px, transparent 6px 8px, #000 8px 10px, transparent 10px 13px, rgba(0,0,0,.6) 13px 14px) left 0 bottom calc(var(--c) + 5px) / 3px 14px no-repeat,
+    linear-gradient(to left, rgba(0,0,0,.6) 0px 3px, transparent 3px 5px, #000 5px 6px) left calc(30% + 0px) bottom 0 / 6px 3px no-repeat,
+    linear-gradient(#000,#000) calc(100% - var(--c) / 2 + 1px) calc(var(--c) / 2 - 2px) / 3px 3px no-repeat,
+    linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)) calc(var(--c) / 2 - 3px) calc(100% - var(--c) / 2 + 1px) / 4px 4px no-repeat,
+    linear-gradient(#000,#000) right calc(var(--c) + 28px) top 0 / 6px 3px no-repeat,
+    linear-gradient(#000,#000) left 0 bottom calc(var(--c) + 24px) / 3px 6px no-repeat;
+}
+.btn-primary.worn::before, .btn-weak.worn::before, .btn-weak-grey.worn::before, .btn-danger.worn::before {
+  -webkit-mask: var(--scratch), linear-gradient(#000,#000); -webkit-mask-composite: xor;
+          mask: var(--scratch), linear-gradient(#000,#000);         mask-composite: exclude;
+}
+.btn-primary.worn::after, .btn-weak.worn::after, .btn-weak-grey.worn::after, .btn-danger.worn::after {
+  background:
+    linear-gradient(var(--edge),var(--edge)) right calc(var(--c) + 28px) top 1px / 6px var(--b) no-repeat,
+    linear-gradient(var(--edge),var(--edge)) left 1px bottom calc(var(--c) + 24px) / var(--b) 6px no-repeat,
+    repeating-linear-gradient(225deg, var(--edge) 0 1.5px, transparent 1.5px 4.5px) top right / var(--c) var(--c) no-repeat,
+    repeating-linear-gradient(45deg, var(--edge) 0 1.5px, transparent 1.5px 4.5px) bottom left / var(--c) var(--c) no-repeat;
+  -webkit-mask: linear-gradient(#000,#000) right calc(var(--c) + 28px) top 1px / 6px var(--b) no-repeat,
+    linear-gradient(#000,#000) left 1px bottom calc(var(--c) + 24px) / var(--b) 6px no-repeat,
+    linear-gradient(#000,#000) right 0 top 3px / calc(var(--c) - 9px) 1px no-repeat,
+    linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)) right 2px top 0 / 2px calc(var(--c) - 8px) no-repeat,
+    linear-gradient(#000,#000) left 3px bottom 0 / 1px calc(var(--c) - 9px) no-repeat,
+    linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)) left 0 bottom 2px / calc(var(--c) - 8px) 2px no-repeat,
+    linear-gradient(to bottom left, #000 calc(50% - var(--gap)), transparent 0) top right / var(--c) var(--c) no-repeat,
+    linear-gradient(to top right, #000 calc(50% - var(--gap)), transparent 0) bottom left / var(--c) var(--c) no-repeat;
+  -webkit-mask-composite: source-over, source-over, xor, xor, xor, xor, source-over, source-over;
+          mask: linear-gradient(#000,#000) right calc(var(--c) + 28px) top 1px / 6px var(--b) no-repeat,
+    linear-gradient(#000,#000) left 1px bottom calc(var(--c) + 24px) / var(--b) 6px no-repeat,
+    linear-gradient(#000,#000) right 0 top 3px / calc(var(--c) - 9px) 1px no-repeat,
+    linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)) right 2px top 0 / 2px calc(var(--c) - 8px) no-repeat,
+    linear-gradient(#000,#000) left 3px bottom 0 / 1px calc(var(--c) - 9px) no-repeat,
+    linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)) left 0 bottom 2px / calc(var(--c) - 8px) 2px no-repeat,
+    linear-gradient(to bottom left, #000 calc(50% - var(--gap)), transparent 0) top right / var(--c) var(--c) no-repeat,
+    linear-gradient(to top right, #000 calc(50% - var(--gap)), transparent 0) bottom left / var(--c) var(--c) no-repeat;
+          mask-composite: add, add, exclude, exclude, exclude, exclude, add, add;
+}
+
+@media (prefers-reduced-motion: reduce) { .btn-primary { animation: none; } }
+.btn-pair { display: flex; gap: 8px; }
+.btn-stack { display: flex; flex-direction: column; gap: 10px; }
+.btn-pair { align-items: stretch; }
+.btn-pair > * { flex: 1; margin: 0; }
+.text-btn { color: var(--cyan); font-size: 14px; padding: 8px 0; letter-spacing: .04em; }
+button:disabled { opacity: .35; pointer-events: none; }
+:is(.btn-primary, .btn-weak, .btn-weak-grey, .btn-danger, .row, .text-btn, .switch):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; box-shadow: var(--glow-cyan); }

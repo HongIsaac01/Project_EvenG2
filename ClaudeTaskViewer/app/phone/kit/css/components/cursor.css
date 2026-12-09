@@ -1,0 +1,10 @@
+/**
+ * @file    css/components/cursor.css
+ * @brief   Mouse afterimage (script cursor.js): outline arrow ghosts, yellow → cyan → lime as they fade, same ramp as the scrollbar.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+.cur-ghost { position: fixed; z-index: 9999; pointer-events: none; width: 12px; height: 19px; color: var(--yellow); animation: curghost .7s linear forwards; }
+.cur-ghost svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
+@keyframes curghost { 0% { color: var(--yellow); opacity: .65; } 50% { color: var(--cyan); } 100% { color: var(--green); opacity: 0; } }

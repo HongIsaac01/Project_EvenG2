@@ -1,0 +1,30 @@
+/* CyberPunk: Developer kit (copied from ~/Project_Design/01_Cyberpunk/kit — edit there, re-copy here). */
+@import './kit/css/cyberpunk.css';
+/* Relay + G2 panels: yellow 겹낫표 corners (kit .frame-double, edge recolored). */
+.card.frame-double { --edge: var(--yellow); }
+/* Live QR scanner overlay (app/core/pairing.ts). */
+.qr-live { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: var(--bg, #051412); }
+.qr-live video { width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: cover; border: 2px solid var(--yellow); }
+.qr-live button { width: 100%; max-width: 420px; }
+/* Larger type for phone reading (~1.4x the kit's mobile sizes). Doubled :root beats the kit's own :root rules. */
+:root:root { --fs-display: 36px; --fs-title: 28px; --fs-subtitle: 21px; --fs-label: 21px; --fs-chip: 17px; --fs-body: 20px; --fs-small: 17px; }
+/* Relay + G2 side by side (G2 is just a status, so it takes the narrow column). */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.duo > .card { margin: 0; min-width: 0; }
+.g2-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+/* Kit leaves .t6 unsized and fixes .steps at 14px: follow the larger type scale. */
+.t6 { font-size: var(--fs-subtitle); }
+.steps { font-size: var(--fs-body); line-height: 1.55; }
+/* Server address: secondary info, keep it small. */
+.server-url { font-size: 10px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line; full URL in the title */
+/* Buttons: bigger label, may wrap to two lines instead of truncating. */
+.btn-primary, .btn-weak, .btn-weak-grey, .btn-danger { font-size: 21px; line-height: 1.25; height: auto; min-height: 56px; padding-block: 10px; white-space: normal; }
+/* Session screen spacing: every block in a card gets air; buttons never touch. */
+.composer, .approval { display: flex; flex-direction: column; gap: 14px; }
+.composer > *, .approval > * { margin: 0; }
+.composer .field { margin: 0; }
+.btn-pair { gap: 12px; }
+.sub { margin: 8px 0 16px; display: flex; align-items: center; gap: 10px; }
+.hint { margin: 16px 0; }
+.log { margin-top: 20px; }
+.top { padding-block: 12px; }

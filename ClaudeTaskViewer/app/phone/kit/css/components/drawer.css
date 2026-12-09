@@ -1,0 +1,36 @@
+/**
+ * @file    css/components/drawer.css
+ * @brief   Hamburger (.burger) + drawer (.drawer).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Hamburger + drawer. Burger: three 2px pixel bars, 44px target; open = the middle bar fades, outer bars turn into ✕.
+ *         Drawer: bracket frame, slides in from the left over a dim layer; section labels in pixel font; current page = cyan text,
+ *         2px cyan bar and glow (aria-current). Esc / dim click / picking an item closes. */
+.drawer-demo { position: relative; height: 340px; overflow: hidden; border: 1px dashed var(--line); }
+.drawer-bar { display: flex; align-items: center; gap: 8px; padding: 0 8px; height: 52px; border-bottom: 1px solid var(--line); }
+.burger { position: relative; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; flex: none; }
+.burger i { position: absolute; left: 13px; width: 18px; height: 2px; background: var(--text); transition: transform 240ms cubic-bezier(.2,.8,.2,1), opacity 160ms, top 240ms cubic-bezier(.2,.8,.2,1); }
+.burger i:nth-child(1) { top: 15px; } .burger i:nth-child(2) { top: 21px; } .burger i:nth-child(3) { top: 27px; }
+.burger:hover i { background: var(--cyan); box-shadow: 0 0 4px var(--cyan); }
+.burger[aria-expanded="true"] i { background: var(--cyan); }
+.burger[aria-expanded="true"] i:nth-child(1) { top: 21px; transform: rotate(45deg); }
+.burger[aria-expanded="true"] i:nth-child(2) { opacity: 0; }
+.burger[aria-expanded="true"] i:nth-child(3) { top: 21px; transform: rotate(-45deg); }
+.burger:focus-visible { outline: 1px solid var(--cyan); outline-offset: -6px; }
+.drawer { --edge: var(--cyan); position: absolute; z-index: 2; left: 0; top: 52px; bottom: 0; width: min(260px, 80%); padding: 12px 8px; display: flex; flex-direction: column; }
+.drawer-sec { margin: 10px 12px 4px; font: 12px var(--pixel); color: var(--text-mute); letter-spacing: .08em; }
+.drawer a { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; color: var(--text); text-decoration: none; }
+.drawer a .icon { width: 14px; height: 14px; color: var(--text-mute); } /* one 12×12 pixel set, same size for every item */
+.drawer a .tag { margin-left: auto; }
+.drawer a:hover, .drawer a:focus-visible { outline: 0; background: var(--surface-2); color: var(--cyan); }
+.drawer a[aria-current="page"] { color: var(--cyan); text-shadow: 0 0 6px var(--cyan); }
+.drawer a[aria-current="page"] .icon, .drawer a:hover .icon { color: inherit; }
+.drawer a[aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; background: var(--cyan); box-shadow: 0 0 4px var(--cyan); }
+.drawer-dim { position: absolute; inset: 52px 0 0; z-index: 1; background: rgba(0, 0, 0, .6); }
+@media (prefers-reduced-motion: reduce) { .burger i { transition: none; } }
+.drawer > * { position: relative; z-index: 1; } /* content above the frame layers */
+.drawer[hidden] { display: none; } /* display:flex would otherwise beat [hidden] */
+.drawer-fx { position: absolute; left: -4px; top: -4px; z-index: 3; pointer-events: none; image-rendering: pixelated; filter: drop-shadow(0 0 3px rgb(170, 90, 255)); }
+.drawer[data-side="right"] { left: auto; right: 0; } /* data-side: which edge it comes from and shuts back toward */

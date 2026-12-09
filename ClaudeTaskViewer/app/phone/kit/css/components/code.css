@@ -1,0 +1,10 @@
+/**
+ * @file    css/components/code.css
+ * @brief   Code / address box (.code) with copy button.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Code / address: monospace on surface-2, breaks anywhere, copy button on the right. */
+.code { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); padding: 8px 10px; }
+.code code { flex: 1; min-width: 0; font: 13px/19px ui-monospace, monospace; color: var(--green); word-break: break-all; }

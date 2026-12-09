@@ -1,0 +1,23 @@
+/**
+ * @file    css/components/steps.css
+ * @brief   Step indicator (.steps-ind).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Step indicator: numbered cut squares joined by lines; done = green, current = cyan glow, next = line color. */
+.steps-ind { display: flex; align-items: center; list-style: none; }
+.steps-ind li { display: flex; align-items: center; flex: 1; font-family: var(--pixel); color: var(--text-mute); }
+.steps-ind li:last-child { flex: none; }
+.steps-ind li::after { content: ''; flex: 1; height: 1px; background: var(--line); margin: 0 6px; }
+.steps-ind li:last-child::after { display: none; }
+.steps-ind b { display: grid; place-items: center; width: 26px; height: 26px; font-weight: 400; border: 1px solid currentColor; }
+.steps-ind .done { color: var(--green); } .steps-ind .done::after { background: var(--green); }
+.steps-ind .now { color: var(--cyan); } .steps-ind .now b { box-shadow: 0 0 8px color-mix(in srgb, var(--cyan) 50%, transparent); }
+
+/* vertical: same squares and 1px line, stacked; each row = square + label + body, first line centered on the square */
+.steps-ind.vertical { flex-direction: column; align-items: stretch; }
+.steps-ind.vertical li, .steps-ind.vertical li:last-child { flex: none; display: grid; grid-template-columns: 26px auto 1fr; gap: 0 14px; align-items: start; position: relative; padding-bottom: 22px; }
+.steps-ind.vertical li::after { position: absolute; left: 13px; top: 26px; bottom: 0; width: 1px; height: auto; margin: 0; }
+.steps-ind.vertical li > :not(b):first-of-type, .steps-ind.vertical li > :nth-child(3) > :first-child { display: flex; align-items: center; min-height: 26px; margin: 0; }
+.steps-ind.vertical b > i, .steps-ind.vertical li > :not(b):first-of-type, .steps-ind.vertical li > :nth-child(3) > :first-child { position: relative; top: -.15em; font-style: normal; }   /* pixel faces sit low: lift to the optical center */

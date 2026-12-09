@@ -1,0 +1,11 @@
+/**
+ * @file    css/components/dialog.css
+ * @brief   Confirmation dialog (.dialog-dim > .card.dialog).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Dialog: dimmed backdrop + yellow confirmation card with double-bracket frame; Esc / backdrop closes. */
+.dialog-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: 20px; }
+.dialog { --edge: var(--yellow); width: min(360px, 100%); padding: 20px; }
+.dialog h3 { font-family: var(--pixel); color: var(--edge); margin-bottom: 8px; }

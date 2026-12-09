@@ -1,0 +1,10 @@
+.dev.vars
+.relay.pid
+.venv/
+.whisper.pid
+.wrangler/
+__pycache__/
+node_modules/
+relay.log
+qr.html
+whisper.log

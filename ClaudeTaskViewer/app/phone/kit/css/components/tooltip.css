@@ -1,0 +1,69 @@
+/**
+ * @file    css/components/tooltip.css
+ * @brief   Holo tooltip (.tip-wrap / .tip-target / .tip / .tip-lead), placement data-pos = tr | tl | br | bl.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Tooltip: a holo call-window. Opens from a target on hover/focus, or pinned by click. A 1px elbow lead runs from the
+ *  target; the window unfolds from a line (scan), a scanline sweeps once, the title flickers in and the text types (script). */
+.tip-wrap { position: relative; display: inline-block; }
+.tip-target { color: var(--cyan); text-decoration: underline dotted 1px; text-underline-offset: 3px; cursor: help; }
+.tip { --edge: var(--yellow); position: absolute; left: calc(100% + 22px); bottom: calc(100% + 6px); width: 220px; z-index: 100; pointer-events: none;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); padding: 8px 12px 10px; } /* floats over everything; border traced by script */
+.tip .trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tip .trace path { fill: none; stroke: var(--edge); stroke-width: 1; shape-rendering: crispEdges; }
+.tip.frame-double::before, .tip.frame-double::after { opacity: 0; transition: opacity 120ms; }
+.tip.framed::before, .tip.framed::after { opacity: 1; }
+.tip .tip-content { position: relative; display: block; clip-path: inset(0 0 100% 0); }
+.tip.scanned .tip-content { clip-path: inset(0); }
+.tip .scan { position: absolute; left: 0; right: 0; height: 2px; top: 0; background: color-mix(in srgb, var(--edge) 75%, transparent); box-shadow: 0 0 6px var(--edge); opacity: 0; }
+.tip-head { display: flex; justify-content: space-between; font-family: var(--pixel); font-size: var(--fs-small); color: var(--edge); border-bottom: 1px solid color-mix(in srgb, var(--edge) 40%, transparent); padding-bottom: 3px; margin-bottom: 5px; }
+.tip-body { display: block; font-size: var(--fs-small); color: var(--text); min-height: 2.6em; }
+@keyframes vd-tip-open { 0% { transform: scaleY(.04) scaleX(0); } 40% { transform: scaleY(.04) scaleX(1); } 100% { transform: none; } }
+@keyframes vd-tip-scan { from { top: 0; opacity: 1; } to { top: 100%; opacity: 0; } }
+@keyframes vd-tip-flicker { 0%, 20%, 40% { opacity: 0; } 10%, 30%, 60%, 100% { opacity: 1; } }
+@keyframes vd-lead { from { transform: scaleX(0); } }
+/* scan bar sweeps down once; the content is revealed right behind it (script syncs clip-path) */
+.tip-lead.show { animation: vd-lead 120ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .tip-lead.show { animation: none; } }
+
+/** @brief Tooltip placement: .tip-wrap[data-pos] = tr (default) · tl · br · bl. The lead is an L whose corner touches the tooltip;
+ *         both arms grow out of that corner point (horizontal toward the target, vertical toward the tooltip edge). */
+.tip { outline: none; }
+.tip-lead { position: absolute; left: calc(100% + 2px); bottom: 50%; width: 12px; height: calc(50% + 6px); pointer-events: none; }
+.tip-lead::before, .tip-lead::after { content: ''; position: absolute; background: var(--yellow); }
+.tip-lead::before { left: 0; right: 0; top: 0; height: 1px; transform-origin: right; }
+.tip-lead::after { top: 0; bottom: 0; right: 0; width: 1px; transform-origin: top; }
+.tip-wrap[data-pos^="t"] .tip { bottom: calc(100% + 12px); top: auto; }
+.tip-wrap[data-pos^="b"] .tip { top: calc(100% + 12px); bottom: auto; }
+.tip-wrap[data-pos$="l"] .tip { right: calc(100% + 22px); left: auto; }
+.tip-wrap[data-pos^="b"] .tip-lead { bottom: auto; top: 50%; }
+.tip-wrap[data-pos^="b"] .tip-lead::before { top: auto; bottom: 0; }
+.tip-wrap[data-pos^="b"] .tip-lead::after { transform-origin: bottom; }
+.tip-wrap[data-pos$="l"] .tip-lead { left: auto; right: calc(100% + 2px); }
+.tip-wrap[data-pos$="l"] .tip-lead::before { transform-origin: left; }
+.tip-wrap[data-pos$="l"] .tip-lead::after { right: auto; left: 0; }
+.tip-lead.show::before { animation: vd-lead-x 160ms ease-out both; }
+.tip-lead.show::after { animation: vd-lead-y 160ms ease-out both; }
+@keyframes vd-lead-x { from { transform: scaleX(0); } }
+@keyframes vd-lead-y { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .tip-lead.show::before, .tip-lead.show::after { animation: none; } }
+
+/* lead retracts into its corner point after the tooltip has closed */
+.tip-lead.retract::before { animation: vd-lead-x-out 160ms ease-in both; }
+.tip-lead.retract::after { animation: vd-lead-y-out 160ms ease-in both; }
+@keyframes vd-lead-x-out { to { transform: scaleX(0); } }
+@keyframes vd-lead-y-out { to { transform: scaleY(0); } } /* own names: reusing the open keyframes would not restart */
+/* the lead is a bracket too: solid near the corner, scratched toward the free ends */
+.tip-lead::before { --dir: to left; }
+.tip-lead::after { --dir: to bottom; }
+.tip-wrap[data-pos$="l"] .tip-lead::before { --dir: to right; }
+.tip-wrap[data-pos^="b"] .tip-lead::after { --dir: to top; }
+.tip-lead::before, .tip-lead::after { -webkit-mask: linear-gradient(var(--dir), #000 0 75%, transparent 75% 78%, #000 78% 84%, transparent 84% 87%, #000 87% 91%, transparent 91% 95%, #000 95% 97%, transparent 97%);
+  mask: linear-gradient(var(--dir), #000 0 75%, transparent 75% 78%, #000 78% 84%, transparent 84% 87%, #000 87% 91%, transparent 91% 95%, #000 95% 97%, transparent 97%); }
+/* lead = one bracket on the target word's corner that faces the tooltip; arms are 1/3 of the word's width / height (bracket rule),
+   2px outside the text. Overrides the earlier free-standing L. */
+.tip-lead { left: auto; right: -5px; bottom: auto; top: -4px; width: calc((100% + 10px) / 3); height: calc((100% + 8px) / 3); }
+.tip-wrap[data-pos^="b"] .tip-lead { top: auto; bottom: -4px; }
+.tip-wrap[data-pos$="l"] .tip-lead { right: auto; left: -5px; }

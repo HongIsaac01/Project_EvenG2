@@ -1,0 +1,26 @@
+/**
+ * @file    css/components/upload.css
+ * @brief   File upload (.upload, .drop) and the terminal-style file list (.files-btn, .files-term).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief File upload. Outer box: inner-bracket frame in --edge, surface-2 fill. Drop zone: inner-bracket frame in --edge2
+ *         (must differ from --edge), line-color fill, guide text left, percent right. Signal trace below the drop zone while uploading. */
+.upload { --edge: var(--cyan); --edge2: var(--magenta); padding: 14px 16px 16px;
+  background: linear-gradient(var(--surface-2), var(--surface-2)) 2.5px 2.5px / calc(100% - 5px) calc(100% - 5px) no-repeat !important; } /* fill stays inside the brackets: nothing outside the frame */
+.upload .drop { --edge: var(--edge2); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 88px;
+  padding: 14px 16px; background: linear-gradient(var(--line), var(--line)) 2.5px 2.5px / calc(100% - 5px) calc(100% - 5px) no-repeat !important; outline: 0 !important; cursor: pointer; }
+.upload .drop .pct { font-family: var(--pixel); color: var(--edge); min-width: 3.5em; text-align: right; }
+.upload .ld-line { margin-top: 14px; }
+.upload .ld-done { margin: 6px 0 0; }
+
+/** @brief File list button: a box-button that opens the file list like the page-loading terminal window. */
+.files-btn { --edge: var(--cyan); display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px;
+  background: var(--surface); border: 1px solid var(--edge); color: var(--edge); font-family: var(--pixel); }
+@keyframes vd-term-open { 0% { transform: scaleX(0) scaleY(.02); } 45% { transform: scaleX(1) scaleY(.02); } 100% { transform: none; } }
+.files-term { margin-top: 10px; padding: 12px 14px; background: #000; border: 1px solid var(--line); transform-origin: center; }
+.files-term.opening { animation: vd-term-open 500ms cubic-bezier(.2, .8, .2, 1); }
+.files-term .term-head { font: 12px/18px ui-monospace, monospace; color: var(--text-mute); padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+
+@media (prefers-reduced-motion: reduce) { .files-term.opening { animation: none; } }

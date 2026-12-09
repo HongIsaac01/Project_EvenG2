@@ -1,0 +1,26 @@
+{
+  "package_id": "com.hongisaac.voicedeck",
+  "edition": "202601",
+  "name": "VoiceDeck",
+  "version": "0.1.0",
+  "min_app_version": "2.2.10",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "camera",
+      "desc": "Scans the pairing QR code shown on your computer to connect automatically."
+    },
+    {
+      "name": "phone-microphone",
+      "desc": "Records your voice on the phone to turn it into instructions for Claude, using speech-to-text on your own computer."
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Records your voice with the glasses microphones while you long-press the temple, to send instructions to Claude."
+    }
+  ],
+  "supported_languages": [
+    "en"
+  ]
+}

@@ -1,0 +1,32 @@
+/**
+ * @file    css/components/scrollbar.css
+ * @brief   Afterimage scrollbar (script scrollbar.js): native bar hidden. Track = a faint 1px rail with pixel ticks every 48px. Thumb = a narrow cut-corner slab (top-right + bottom-left cut, like cards and buttons): 1px neon edge, surface inside, a pink neon interrobang ‽ inside (no animation). Moving leaves outline afterimages (yellow → neon cyan → lime as they age) that fade one by one, oldest first, once scrolling stops.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+.sv-on { scrollbar-width: none; }
+.sv-on::-webkit-scrollbar { display: none; }
+.sv-track { position: fixed; top: 0; right: 0; bottom: 0; width: 16px; --cut: 4px; z-index: 50;
+  --cut: 3px; --shape: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.sv-track::before { content: ''; position: absolute; top: 6px; bottom: 6px; left: 7px; width: 1px;
+  background: linear-gradient(color-mix(in srgb, var(--cyan) 35%, transparent) 0 0) 0 0 / 1px 100% no-repeat,
+              repeating-linear-gradient(transparent 0 46px, color-mix(in srgb, var(--cyan) 45%, transparent) 46px 48px); opacity: .5; }
+.sv-thumb, .sv-ghost { position: absolute; left: 1px; top: 0; width: 14px; height: 44px; pointer-events: none; }
+.sv-thumb { --c: var(--cyan); pointer-events: auto; cursor: grab; touch-action: none; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--c) 60%, transparent)); transition: filter 160ms ease-out; }
+.sv-thumb:hover, .sv-thumb:active { filter: drop-shadow(0 0 5px var(--c)); }
+.sv-thumb:active { cursor: grabbing; }
+.sv-thumb::before, .sv-ghost::before { content: ''; position: absolute; inset: 0; clip-path: var(--shape); background: var(--c); }
+.sv-thumb::after, .sv-ghost::after { content: ''; position: absolute; inset: 1px; clip-path: var(--shape); background: var(--surface); }
+.sv-ghost::after { background: var(--bg); }
+.sv-thumb { display: grid; place-items: center; }
+.sv-thumb svg { z-index: 1; fill: color-mix(in srgb, #fff 35%, var(--magenta)); filter: drop-shadow(0 0 1.5px var(--magenta)) drop-shadow(0 0 4px var(--magenta)); }   /* pixel interrobang in pink neon, still */
+.sv-ghost { opacity: var(--o, .6); transition: opacity 260ms ease-out; }
+.sv-ghost.out { opacity: 0; }
+/* section snap ([data-snap] targets, html.sv-snap, toggled by scrollbar.js): mandatory, so the page never rests between two blocks; a block taller than the screen still scrolls freely inside */
+html.sv-snap { scroll-snap-type: y mandatory; }
+html.sv-snap [data-snap] { scroll-snap-align: start; }
+/* inner box (scrollbar(box, host)): the track sits in the non-scrolling host */
+.sv-track.sv-local { position: absolute; z-index: 2; }
+.sv-track[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .sv-ghost { display: none; } }

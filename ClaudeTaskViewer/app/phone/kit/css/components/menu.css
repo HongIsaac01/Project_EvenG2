@@ -1,0 +1,31 @@
+/**
+ * @file    css/components/menu.css
+ * @brief   Menu (.menu) for the more button and right click.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Menu (context / more). Bracket frame, rows 33px like the dropdown list. Hover / focus row: surface-2 + cyan text with a
+ *         2px cyan bar at the left. Danger item = red. Disabled = mute, skipped by arrow keys. Separator = 1px line.
+ *         Opens like the boot terminal (script). Shortcut hint in <kbd>, right-aligned, dim. */
+.menu-wrap { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 6px 12px; border-bottom: 1px solid var(--line); }
+.more-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; background: none; border: 0; cursor: pointer; }
+.more-btn i { width: 3px; height: 3px; background: var(--text-mute); }
+.more-btn:hover i, .more-btn[aria-expanded="true"] i { background: var(--cyan); box-shadow: 0 0 4px var(--cyan); }
+.more-btn:focus-visible { outline: 1px solid var(--cyan); outline-offset: -6px; }
+.menu { --edge: var(--cyan); position: absolute; z-index: 50; min-width: 200px; margin: 0; padding: 8px 4px; list-style: none; transform-origin: top; }
+.menu-wrap .menu { right: 0; top: 100%; transform-origin: top right; }
+.menu [role="menuitem"] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 33px; padding: 0 12px; background: none; border: 0;
+  color: var(--text); font: inherit; font-size: var(--fs-small, 14px); text-align: left; cursor: pointer; position: relative; }
+.menu [role="menuitem"] .icon { width: 16px; text-align: center; color: var(--text-mute); flex: none; }
+.menu kbd { margin-left: auto; font: 12px var(--pixel); color: var(--text-mute); }
+.menu [role="menuitem"]:hover, .menu [role="menuitem"]:focus-visible { outline: 0; background: var(--surface-2); color: var(--cyan); }
+.menu [role="menuitem"]:hover::before, .menu [role="menuitem"]:focus-visible::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; background: var(--cyan); box-shadow: 0 0 4px var(--cyan); }
+.menu [role="menuitem"]:hover .icon, .menu [role="menuitem"]:focus-visible .icon { color: inherit; }
+.menu .danger, .menu .danger .icon { color: var(--red); }
+.menu .danger:hover, .menu .danger:focus-visible { color: var(--red); text-shadow: 0 0 6px var(--red); }
+.menu .danger:hover::before, .menu .danger:focus-visible::before { background: var(--red); box-shadow: 0 0 4px var(--red); }
+.menu [aria-disabled="true"], .menu [aria-disabled="true"]:hover { color: var(--text-mute); opacity: .5; background: none; cursor: not-allowed; }
+.menu [aria-disabled="true"]:hover::before { display: none; }
+.menu [role="separator"] { height: 1px; margin: 6px 12px; background: var(--line); }
+.ctx-zone { position: relative; height: 120px; display: grid; place-items: center; color: var(--text-mute); border: 1px dashed var(--line); user-select: none; }

@@ -1,0 +1,14 @@
+/**
+ * @file    css/components/bubble.css
+ * @brief   Chat bubble (.bubble / .bubble.mine).
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Chat bubble: cut-corner box; mine = right, cyan edge; theirs = left, neutral edge. Max 80% width. */
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.bubble { --edge: var(--line); --c: 10px; max-width: 80%; padding: 10px 14px; background: var(--surface); position: relative;
+  clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+  box-shadow: inset 0 0 0 1px var(--edge); }
+.bubble.mine { --edge: var(--cyan); align-self: flex-end; }
+.bubble .who { display: block; font-family: var(--pixel); font-size: var(--fs-small); color: var(--edge); margin-bottom: 4px; }

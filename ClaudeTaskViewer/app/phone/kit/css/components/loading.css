@@ -1,0 +1,19 @@
+/**
+ * @file    css/components/loading.css
+ * @brief   Loading card and progress bar: the live signal trace (.ld-line), --p = progress 0-100.
+ * @version 1.0
+ * @author  hongisaac
+ * @see     DESIGN.md
+ */
+/** @brief Loading card: a live signal trace under the content. --p = progress 0–100.
+ *  @note  The trace is an SVG polyline redrawn by script at random intervals (mostly flat, random spikes up and down).
+ *         Only the filled part (up to --p) is drawn; no background track, no blinking. */
+.load-card { --p: 0; }
+.load-card .ld-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.load-card .ld-pct { font-family: var(--pixel); color: var(--edge); }
+.ld-line { height: 16px; margin-top: 12px; width: calc(var(--p) * 1%); overflow: hidden; }
+.ld-done { margin: 8px 0 0; font-family: var(--pixel); color: var(--edge); text-shadow: 0 0 6px var(--edge); }
+.ld-line svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ld-line polyline { fill: none; stroke: var(--edge); stroke-width: 1.2; stroke-linejoin: miter; filter: drop-shadow(0 0 3px var(--edge)); }
+
+/** @brief Progress bar (non-loading, e.g. upload): the same signal trace as the loading card (.ld-line, --p 0–100). */
