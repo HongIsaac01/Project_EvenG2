@@ -138,6 +138,20 @@ Autodesk 공식 **Fusion MCP Server**를 Claude Code에 등록하면, 안경·�
 - 프롬프트 앞부분, 실행한 명령, 파일 경로, Claude의 답변이 휴대폰과 안경에 표시됩니다.
 - PC 서버를 끄면 휴대폰에서는 아무 데이터도 볼 수 없습니다.
 
+## 플러그인 배포 (개발자용)
+
+`ClaudeTaskViewer` 폴더에서 실행합니다. 버전은 `app.json`의 `version`이고, 올릴 때마다 높여야 합니다.
+
+```bash
+evenhub login                                   # 포털과 같은 계정으로
+npm run pack                                    # app.ehpk 생성
+evenhub create app.ehpk --name "VoiceDeck" --tagline "Control Claude Code by voice from your G2"   # 앱을 처음 만들 때만
+evenhub upload app.ehpk -m "변경 내용"           # 두 번째 버전부터
+evenhub update --description-file store/description.txt --icon store/icon.png
+```
+
+그다음 포털(hub.evenrealities.com) → Builds → 빌드 태그 → **Public** → 심사 제출. 스토어 자료(설명, 아이콘, 스크린샷)는 `store/`에, 개인정보처리방침과 약관은 저장소 루트의 `PRIVACY.md`, `TERMS.md`에 있습니다.
+
 ## 디자인
 
 휴대폰 화면은 [Project_Design](https://github.com/HongIsaac01/Project_Design)의 **CyberPunk: Developer** UI 키트를 씁니다. 키트 사본이 `app/phone/kit/`에 들어 있습니다 (원본에서 고친 뒤 다시 복사하세요).

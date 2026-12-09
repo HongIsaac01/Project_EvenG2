@@ -2,10 +2,6 @@
 @import './kit/css/cyberpunk.css';
 /* Relay + G2 panels: yellow 겹낫표 corners (kit .frame-double, edge recolored). */
 .card.frame-double { --edge: var(--yellow); }
-/* Live QR scanner overlay (app/core/pairing.ts). */
-.qr-live { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: var(--bg, #051412); }
-.qr-live video { width: 100%; max-width: 420px; aspect-ratio: 1; object-fit: cover; border: 2px solid var(--yellow); }
-.qr-live button { width: 100%; max-width: 420px; }
 /* Larger type for phone reading (~1.4x the kit's mobile sizes). Doubled :root beats the kit's own :root rules. */
 :root:root { --fs-display: 36px; --fs-title: 28px; --fs-subtitle: 21px; --fs-label: 21px; --fs-chip: 17px; --fs-body: 20px; --fs-small: 17px; }
 /* Relay + G2 side by side (G2 is just a status, so it takes the narrow column). */
