@@ -1,0 +1,20 @@
+Control Claude Code on your computer by voice, from your Even G2 glasses.
+
+VoiceDeck shows the Claude Code sessions running on your PC live on your glasses and phone. Speak an instruction, start a new session, scroll through Claude's replies, and allow or deny risky actions (like running commands) with a tap on the temple.
+
+What you can do
+- See every Claude Code session and its status at a glance
+- Speak instructions with the glasses or phone microphone; speech-to-text runs on your own PC
+- Approve or deny tool requests: tap to allow, double-tap to deny
+- Start a new session or cancel a running one from the glasses
+- Review the full conversation on your phone
+
+How it works
+VoiceDeck pairs with a small companion program on your PC (Windows or Linux, free download). The PC program connects through a relay in your own free Cloudflare account, so your data never passes through our servers. Scan a one-time QR code to pair; only devices you register can connect.
+
+Requirements
+- Claude Code with a Claude Pro, Max, Team or Enterprise plan
+- The VoiceDeck PC program: https://github.com/HongIsaac01/Project_EvenG2/releases
+- A free Cloudflare account (the installer guides you)
+
+Not affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.
