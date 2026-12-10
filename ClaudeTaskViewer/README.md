@@ -21,11 +21,11 @@
 2. **Cloudflare 준비** 화면에서 안내대로 하세요. 이미 계정과 workers.dev 하위 도메인이 있으면 바로 **다음**.
    - **[Cloudflare 가입]** → 가입, 메일 인증 (결제 수단 불필요)
    - **[Worker 만들기]** → Hello World 템플릿 → Deploy (처음이면 하위 도메인 이름을 정하라고 나옵니다)
-3. 옵션을 고르세요: **Windows 시작 시 자동 실행**(기본 켜짐), **음성 입력 설치**(선택, 약 1.6GB).
+3. 옵션을 고르세요: **바탕화면 아이콘**, **Windows 시작 시 자동 실행**(기본 켜짐), **음성 입력 설치**(선택, 약 1.6GB).
 4. 마지막 화면에서 **시작**을 켠 채로 **마침**. 검은 창이 단계마다 한국어로 안내합니다.
    1. Claude Code가 없으면 자동 설치 → 처음이면 Claude 로그인 (창의 안내대로, 끝나면 `/exit`)
    2. 중계 서버 이름 (Enter = `voicedeck`) → Cloudflare 로그인 후 **Allow** → 자동 배포
-   3. 서버 시작 → 브라우저에 **페어링 QR**이 열림. 창은 20초 뒤 닫힙니다.
+   3. 서버 시작 → **VoiceDeck 창**이 열립니다. 창의 **QR 보기**로 휴대폰을 연결하세요.
 
 ### 1. PC (Linux: Ubuntu / Debian)
 
@@ -35,6 +35,7 @@ ctv claude-setup   # Claude Code 설치 + 로그인 (sudo 없이)
 ctv deploy         # Cloudflare 연결 (위 Cloudflare 준비가 먼저 필요)
 ctv start          # 서버 시작 + 페어링 QR
 ```
+이후에는 앱 메뉴의 **VoiceDeck**(또는 `ctv app`)으로 관리합니다. 창에 Chrome 또는 Chromium이 필요합니다.
 
 ### 2. 플러그인
 
@@ -42,8 +43,8 @@ ctv start          # 서버 시작 + 페어링 QR
 
 ### 3. 연결
 
-플러그인에서 **QR로 연결**을 누르고 PC 브라우저의 QR을 찍으세요. 다음부터는 자동으로 연결됩니다.
-- QR은 **10분 안에 한 번만** 쓸 수 있습니다. 새 QR: 시작 메뉴 **VoiceDeck 시작 (QR 표시)** / Linux `ctv start`
+플러그인에서 **QR로 연결**을 누르고, PC의 VoiceDeck 창에서 **QR 보기**로 띄운 QR을 찍으세요. 다음부터는 자동으로 연결됩니다.
+- QR은 **10분 안에 한 번만** 쓸 수 있습니다. 만료되면 **QR 보기**를 다시 누르세요.
 
 ### 4. (선택) claude.ai/code에서도 보기
 
@@ -51,11 +52,11 @@ Claude 로그인 단계에서 `/config` → **Enable Remote Control for all sess
 
 ## 쓰기
 
-| | Windows (시작 메뉴) | Linux |
-|---|---|---|
-| 켜기 + QR | **VoiceDeck 시작 (QR 표시)** | `ctv start` |
-| 끄기 | **VoiceDeck 중지** | `ctv stop` |
-| 자동 실행 | 설치할 때 선택 | `systemctl --user enable --now voicedeck` |
+바탕화면 / 시작 메뉴(Linux: 앱 메뉴)의 **VoiceDeck**을 열면 관리 창이 뜹니다. 여기서 모두 할 수 있습니다:
+**시작 · 중지 · QR 보기 · 등록 기기 삭제 · 음성 입력 설치 · Cloudflare 다시 연결 · Claude Code 설치/로그인 · 상태판 열기 · 제거**
+
+- 창은 Chrome(없으면 Edge)으로 열리며, 주소창 없는 독립 창으로 보입니다. 창을 닫아도 서버는 계속 돌아갑니다.
+- 자동 실행: Windows는 설치할 때 선택 / Linux `systemctl --user enable --now voicedeck`
 
 - 휴대폰·안경에서 지시하려면 플러그인 첫 화면의 **휴대폰·안경 지시 허용**을 켜세요.
 - 새 세션·지시는 PC에 Claude Code 창으로 열립니다. 휴대폰·안경에서 연 창은 휴대폰 **세션 종료** 또는 안경 오른쪽 더블탭으로 닫을 수 있습니다.
@@ -82,7 +83,7 @@ Claude 로그인 단계에서 `/config` → **Enable Remote Control for all sess
 ## 음성 입력 (선택)
 
 말하면 **내 PC의 Whisper large-v3-turbo**가 글자로 바꿉니다. 음성은 PC에서만 처리되고 저장되지 않습니다.
-- 설치: 설치할 때 골랐다면 끝. 나중에: 시작 메뉴 **음성 입력 설치** / Linux `ctv stt-setup`. 5~20분 걸리며, 끝나면 VoiceDeck을 껐다 켜세요.
+- 설치: 설치할 때 골랐다면 끝. 나중에: VoiceDeck 창의 **음성 입력 설치** / Linux `ctv stt-setup`. 5~20분 걸리며, 끝나면 VoiceDeck을 껐다 켜세요.
 - 쓰기: 플러그인의 **휴대폰·안경 지시 허용**과 **음성 입력**을 켜세요.
 
 ## Fusion 360 MCP 연결 (Fusion을 쓰는 경우)
@@ -114,10 +115,10 @@ Autodesk 공식 **Fusion MCP Server**를 Claude Code에 등록하면, 안경·�
 
 | 하고 싶은 것 | 방법 |
 |---|---|
-| Cloudflare 다시 연결 / 서버 이름 바꾸기 | 시작 메뉴 **Cloudflare 릴레이 다시 배포** / `ctv deploy` (휴대폰은 새 QR로 다시 연결) |
+| Cloudflare 다시 연결 / 서버 이름 바꾸기 | VoiceDeck 창의 **Cloudflare 다시 연결** / `ctv deploy` (휴대폰은 새 QR로 다시 연결) |
 | 모든 기기 등록 해제 (토큰 재발급) | cmd에서 `"%LOCALAPPDATA%\Programs\VoiceDeck\ctv.exe" token --rotate` / `ctv token --rotate` → 껐다 켜고 다시 등록 |
 | 업데이트 | 새 버전 설치파일을 실행 (설정·등록 기기는 유지) |
-| 제거 | Windows 설정 → 앱 → VoiceDeck 제거 (서버 중지, Claude Code 훅 제거) / `sudo apt remove voicedeck` |
+| 제거 | VoiceDeck 창의 **제거** (또는 Windows 설정 → 앱). 서버 중지, Claude Code 훅 제거 / `sudo apt remove voicedeck` |
 
 ## 문제 해결
 
@@ -126,7 +127,7 @@ Autodesk 공식 **Fusion MCP Server**를 Claude Code에 등록하면, 안경·�
 | 휴대폰 배지가 계속 `다시 연결 중` | PC에서 VoiceDeck이 켜져 있는지 확인 |
 | QR을 찍었는데 등록 실패 | QR이 만료됐거나 이미 쓰였습니다. **VoiceDeck 시작 (QR 표시)**로 새 QR |
 | "등록이 해제됐어요" | 그 기기가 삭제됐습니다. 새 QR로 다시 등록 |
-| "PC가 꺼져 있거나…" | PC 서버를 켜세요. 계속되면 **Cloudflare 릴레이 다시 배포** |
+| "PC가 꺼져 있거나…" | VoiceDeck 창에서 **시작**. 계속되면 **Cloudflare 다시 연결** |
 | 새 세션을 눌러도 PC에 창이 안 뜸 | cmd에서 `claude --version`이 되는지, 로그인했는지 확인 |
 | 검은 창에 `[오류]` | 바로 아래 메시지가 원인입니다. 로그: `%APPDATA%\VoiceDeck\relay.log`, `whisper.log` |
 | Even Hub에 VoiceDeck이 안 보임 | Even 앱을 최신으로 업데이트하세요 (2.2.10 이상) |

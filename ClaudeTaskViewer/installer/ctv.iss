@@ -28,26 +28,28 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "autostart"; Description: "Windows 시작 시 자동 실행"
+Name: "desktop"; Description: "바탕화면에 VoiceDeck 아이콘 만들기"
 Name: "voice"; Description: "음성 입력(Whisper) 설치 — Python과 모델 약 1.6GB를 받아요"; Flags: unchecked
 
 [Files]
 Source: "..\release\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{group}\VoiceDeck 시작 (QR 표시)"; Filename: "{app}\ctv.exe"; Parameters: "start"
-Name: "{group}\VoiceDeck 중지"; Filename: "{app}\ctv.exe"; Parameters: "stop"
-Name: "{group}\Cloudflare 릴레이 다시 배포"; Filename: "{cmd}"; Parameters: "/k """"{app}\ctv.exe"" deploy"""
-Name: "{group}\음성 입력 설치"; Filename: "{app}\ctv.exe"; Parameters: "stt-setup"
+; One program: the management window (start/stop, QR, devices, setup, uninstall).
+Name: "{group}\VoiceDeck"; Filename: "{app}\ctv.exe"; Parameters: "app"; Flags: runminimized
+Name: "{autodesktop}\VoiceDeck"; Filename: "{app}\ctv.exe"; Parameters: "app"; Flags: runminimized; Tasks: desktop
 Name: "{userstartup}\VoiceDeck"; Filename: "{app}\ctv.exe"; Parameters: "start --no-qr"; Flags: runminimized; Tasks: autostart
 
 [Run]
 Filename: "{app}\ctv.exe"; Parameters: "stt-setup"; Description: "음성 입력 설치"; Flags: waituntilterminated; Tasks: voice
 ; First run: Cloudflare login + Worker deploy (skipped later if you choose), then start and show the pairing QR.
-Filename: "{cmd}"; Parameters: "/c """"{app}\ctv.exe"" claude-setup && ""{app}\ctv.exe"" deploy && ""{app}\ctv.exe"" start && timeout /t 20 || pause"""; Description: "Claude Code 설치 확인 + Cloudflare 연결 후 시작 (QR 표시) - 검은 창에서 단계별 안내가 나와요"; Flags: postinstall nowait
+Filename: "{cmd}"; Parameters: "/c """"{app}\ctv.exe"" claude-setup && ""{app}\ctv.exe"" deploy && ""{app}\ctv.exe"" start --no-qr && ""{app}\ctv.exe"" app || pause"""; Description: "Claude Code 설치 확인 + Cloudflare 연결 후 시작 → VoiceDeck 창이 열려요 (검은 창에서 단계별 안내)"; Flags: postinstall nowait
 
 [UninstallRun]
 Filename: "{app}\ctv.exe"; Parameters: "stop"; Flags: runhidden waituntilterminated; RunOnceId: "stop"
 Filename: "{app}\ctv.exe"; Parameters: "hooks --remove"; Flags: runhidden waituntilterminated; RunOnceId: "hooks"
+; The management window server may still hold ctv.exe open.
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ctv.exe"; Flags: runhidden waituntilterminated; RunOnceId: "kill"
 
 [Code]
 // Upgrade: stop the running relay first, or its ctv.exe stays locked and can't be replaced.
@@ -55,7 +57,10 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Code: Integer;
 begin
   if FileExists(ExpandConstant('{app}\ctv.exe')) then
+  begin
     Exec(ExpandConstant('{app}\ctv.exe'), 'stop', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM ctv.exe', '', SW_HIDE, ewWaitUntilTerminated, Code); // management window
+  end;
   Result := '';
 end;
 

@@ -41,4 +41,7 @@ copyFileSync(join(SERVER, 'worker', 'wrangler.toml'), join(OUT, 'worker', 'wrang
 mkdirSync(join(OUT, 'whisper'))
 for (const f of ['requirements.txt', 'stt_server.py', 'fetch_model.py', ...(win ? ['setup.bat', 'run.bat'] : ['setup.sh', 'run.sh'])])
   copyFileSync(join(SERVER, 'whisper', f), join(OUT, 'whisper', f))
+// Management window (ctv app): page + the phone app's design kit.
+cpSync(join(SERVER, 'manager'), join(OUT, 'manager'), { recursive: true })
+cpSync(join(SERVER, '..', 'app', 'phone', 'kit'), join(OUT, 'manager', 'kit'), { recursive: true })
 console.log(`\nBuilt ${OUT}`)

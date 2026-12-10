@@ -1,5 +1,5 @@
 // Single entry for the packaged app (ctv / ctv.exe), also runnable as `node relay/ctv.mjs <command>`.
-// Commands: start [--no-qr] | stop | relay | hook | qr | token [--rotate] | hooks [--remove] | deploy | stt-setup
+// Commands: app | start [--no-qr] | stop | relay | hook | qr | token [--rotate] | hooks [--remove] | deploy | stt-setup
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -65,6 +65,7 @@ const commands = {
     spawnSync(bin, [], { stdio: 'inherit', shell: win })
     console.log(loggedIn() ? 'Claude 로그인 완료.' : '[안내] 로그인이 확인되지 않았어요. 나중에 cmd에서 claude 를 실행해 로그인해도 돼요.')
   },
+  app: async () => (await import('./manager.mjs')).main(),
   'stt-setup': () => {
     const script = join(APP_DIR, 'whisper', win ? 'setup.bat' : 'setup.sh')
     spawn(win ? 'cmd.exe' : 'bash', win ? ['/c', script] : [script], { stdio: 'inherit', env: sttEnv() }).on('exit', c => process.exit(c ?? 1))

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 VERSION="${1:?version}"
 ROOT=release/deb
 rm -rf "$ROOT"
-mkdir -p "$ROOT/DEBIAN" "$ROOT/opt" "$ROOT/usr/bin" "$ROOT/usr/lib/systemd/user"
+mkdir -p "$ROOT/DEBIAN" "$ROOT/opt" "$ROOT/usr/bin" "$ROOT/usr/lib/systemd/user" "$ROOT/usr/share/applications"
 cp -r release/app "$ROOT/opt/voicedeck"
 ln -s /opt/voicedeck/ctv "$ROOT/usr/bin/ctv"
 
@@ -26,6 +26,17 @@ ExecStop=/usr/bin/ctv stop
 WantedBy=default.target
 EOF
 
+# App menu entry: the management window.
+cat > "$ROOT/usr/share/applications/voicedeck.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=VoiceDeck
+Comment=Claude Code on your Even G2 glasses
+Exec=/usr/bin/ctv app
+Terminal=false
+Categories=Development;
+EOF
+
 cat > "$ROOT/DEBIAN/control" <<EOF
 Package: voicedeck
 Version: $VERSION
@@ -41,6 +52,7 @@ cat > "$ROOT/DEBIAN/postinst" <<'EOF'
 echo "VoiceDeck installed. Next (as your user, not root):"
 echo "  ctv deploy        # Cloudflare login + relay Worker (once)"
 echo "  ctv start         # start + pairing QR"
+echo "  Then open VoiceDeck from the app menu (or: ctv app) to manage it."
 echo "  ctv stt-setup     # optional: voice input (Whisper)"
 echo "  systemctl --user enable --now voicedeck   # optional: start at login"
 EOF

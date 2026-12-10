@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceDeck</title>
+<link rel="stylesheet" href="/kit/css/cyberpunk.css">
+<style>
+  /* Management window (relay/manager.mjs). Kit components; only layout here. */
+  :root:root { --fs-body: 17px; --fs-small: 14px; --fs-subtitle: 19px; }
+  #app { max-width: 560px; margin: 0 auto; padding-bottom: 32px; }
+  main { display: flex; flex-direction: column; gap: 14px; }
+  .card { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card h2 { margin: 0; }
+  .card.frame-double { --edge: var(--yellow); }
+  .state { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .url { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-pair { gap: 12px; }
+  .btn-primary, .btn-weak, .btn-weak-grey, .btn-danger { font-size: 18px; min-height: 52px; }
+  .dev { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .dev:last-child { border: 0; }
+  .dev button { min-height: 36px; padding: 0 14px; font-size: 14px; flex: none; }
+  .qr { background: #fff; padding: 10px; width: min(100%, 300px); align-self: center; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .notice { color: var(--yellow); min-height: 1.5em; margin: 0; }
+  .notice.err { color: var(--red); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top"><h1 class="t2">VoiceDeck</h1><span id="badge"></span></header>
+  <main>
+    <section class="card frame-double">
+      <div class="state"><h2 class="t5">서버</h2><span id="srv"></span></div>
+      <p class="muted url" id="url"></p>
+      <div class="btn-pair"><button class="btn-primary" id="start">시작</button><button class="btn-weak-grey" id="stop">중지</button></div>
+    </section>
+
+    <section class="card">
+      <h2 class="t5">휴대폰 연결</h2>
+      <p class="muted small">휴대폰 VoiceDeck → "QR로 연결" → 이 QR을 찍으세요. (10분 안에 한 번)</p>
+      <button class="btn-weak" id="qr">QR 보기</button>
+      <div class="qr" id="qrbox" hidden></div>
+      <a class="small" id="web" hidden target="_blank" rel="noreferrer">이 PC 브라우저를 등록하고 상태판 열기</a>
+    </section>
+
+    <section class="card">
+      <h2 class="t5">등록 기기</h2>
+      <div id="devices"><p class="muted small">서버를 켜면 보여요</p></div>
+    </section>
+
+    <section class="card">
+      <h2 class="t5">설정</h2>
+      <button class="btn-weak" id="stt">음성 입력 설치</button>
+      <button class="btn-weak" id="deploy">Cloudflare 다시 연결</button>
+      <button class="btn-weak" id="claude">Claude Code 설치·로그인</button>
+      <p class="muted small">설치·연결은 새 창에서 단계별 안내와 함께 진행돼요.</p>
+    </section>
+
+    <p class="notice" id="notice"></p>
+
+    <section class="card">
+      <h2 class="t5">제거</h2>
+      <p class="muted small">서버를 끄고 VoiceDeck을 이 PC에서 지워요. 설정 폴더는 남아요.</p>
+      <button class="btn-danger" id="uninstall">VoiceDeck 제거</button>
+    </section>
+  </main>
+</div>
+<script>
+const token = location.hash.slice(1)
+const $ = id => document.getElementById(id)
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const badge = (label, tone) => `<span class="badge badge-${tone}">${esc(label)}</span>`
+const KIND = { even: 'Even 앱', web: '브라우저' }
+const ago = ts => { if (!ts) return '접속 기록 없음'; const m = Math.floor((Date.now() - ts) / 60000); return m < 1 ? '방금 접속' : m < 60 ? `${m}분 전 접속` : m < 1440 ? `${Math.floor(m / 60)}시간 전 접속` : `${Math.floor(m / 1440)}일 전 접속` }
+
+function notice(text, err) { $('notice').textContent = text || ''; $('notice').className = 'notice' + (err ? ' err' : '') }
+
+async function call(name, body) {
+  const r = await fetch(`/api/${name}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined })
+    .catch(() => null)
+  if (!r) throw new Error('관리 창 연결이 끊겼어요. VoiceDeck 아이콘으로 다시 여세요.')
+  const out = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(out.error || `오류 ${r.status}`)
+  return out
+}
+
+function render(s) {
+  $('badge').innerHTML = s.running ? badge('켜짐', 'green') : badge('꺼짐', 'grey')
+  $('srv').innerHTML = (s.running ? badge('중계 켜짐', 'green') : badge('중계 꺼짐', 'grey')) + ' ' + (s.stt ? badge('음성 켜짐', 'green') : s.sttInstalled ? badge('음성 꺼짐', 'grey') : '')
+  $('url').textContent = s.url ? s.url.replace(/^https?:\/\//, '') : 'Cloudflare 연결 전'
+  $('start').disabled = s.running
+  $('stop').disabled = !s.running
+  $('qr').disabled = !s.running
+  $('stt').textContent = s.sttInstalled ? '음성 입력 다시 설치' : '음성 입력 설치'
+  $('devices').innerHTML = !s.running ? '<p class="muted small">서버를 켜면 보여요</p>'
+    : !s.devices.length ? '<p class="muted small">아직 없어요. QR로 휴대폰을 연결하세요.</p>'
+    : s.devices.map(d => `<div class="dev"><span><span class="strong">${esc(d.name || KIND[d.kind] || d.kind)}</span><br><span class="muted small">${esc(KIND[d.kind] || d.kind)} · ${ago(d.lastSeen)}</span></span><button class="btn-weak-grey" data-del="${esc(d.id)}">삭제</button></div>`).join('')
+  $('uninstall').disabled = s.platform !== 'win32'
+  if (s.platform !== 'win32') $('uninstall').textContent = '터미널: sudo apt remove voicedeck'
+}
+
+async function act(name, body, msg) {
+  notice(msg || '')
+  try { const s = await call(name, body); if (s && 'running' in s) render(s); return s }
+  catch (e) { notice(e.message, true) }
+}
+
+$('start').onclick = () => act('start', null, '서버 켜는 중… (처음엔 30초까지 걸려요)').then(s => s?.running && notice('서버가 켜졌어요. PC에 Claude Code 창이 열려요.'))
+$('stop').onclick = () => act('stop', null, '서버 끄는 중…').then(s => s && !s.running && notice('서버를 껐어요.'))
+$('qr').onclick = async () => {
+  const r = await act('qr', null, 'QR 만드는 중…')
+  if (!r) return
+  $('qrbox').innerHTML = r.svg; $('qrbox').hidden = false
+  $('web').href = r.web; $('web').hidden = false
+  notice('10분 안에 한 번만 쓸 수 있어요. 다시 필요하면 QR 보기를 또 누르세요.')
+}
+$('devices').onclick = e => {
+  const id = e.target.dataset?.del
+  if (id && confirm('이 기기를 삭제할까요? 바로 연결이 끊겨요.')) act('removeDevice', { id }, '삭제 중…')
+}
+$('stt').onclick = () => act('sttSetup', null).then(r => r && notice('새 창에서 음성 입력 설치가 진행돼요 (10~30분). 끝나면 서버를 중지 → 시작 하세요.'))
+$('deploy').onclick = () => act('deploy', null).then(r => r && notice('새 창에서 Cloudflare 연결이 진행돼요. 끝나면 서버를 중지 → 시작 하세요.'))
+$('claude').onclick = () => act('claudeSetup', null).then(r => r && notice('새 창에서 Claude Code 확인·로그인이 진행돼요.'))
+$('uninstall').onclick = () => {
+  if (!confirm('VoiceDeck을 제거할까요? 서버가 꺼지고 제거 프로그램이 열려요.')) return
+  act('uninstall', null, '제거 프로그램 여는 중…').then(r => r && setTimeout(() => window.close(), 800))
+}
+
+const refresh = () => call('status').then(render, e => notice(e.message, true))
+refresh()
+setInterval(() => { if (!document.hidden) refresh() }, 4000)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
+</script>
+</body>
+</html>

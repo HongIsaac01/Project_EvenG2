@@ -13,8 +13,7 @@ loadEnv()
 // One-time pairing secret from the running relay (10 min for the app QR, 30 min for the browser link).
 // The QR/link stops working once a device used it; after that only registered devices get in.
 const url = process.env.CTV_WORKER_URL || ''
-if (!url) { console.error('Cloud relay not set up. Run: ctv deploy'); process.exit(1) }
-async function newSecret(long) {
+export async function newSecret(long) {
   let r = null
   for (let i = 0; i < 60 && !r?.ok; i++) { // `ctv start` calls this right after launching the relay; first launch of a new exe is slow (antivirus scan)
     if (i) await new Promise(ok => setTimeout(ok, 500))
@@ -42,6 +41,7 @@ export function qrSvg(text) {
 }
 // Wrapped (no top-level await): the packaged app bundles this file as CommonJS.
 async function main() {
+  if (!url) { console.error('Cloud relay not set up. Run: ctv deploy'); process.exit(1) }
   // Format must match parsePairing() in app/core/pairing.ts.
   const payload = `ctv://pair?secret=${encodeURIComponent(await newSecret(false))}&url=${encodeURIComponent(url)}`
   const web = `${url}/#pair=${encodeURIComponent(await newSecret(true))}`
@@ -55,4 +55,5 @@ async function main() {
     if (open) spawn(open[0], open[1], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref()
   }
 }
-main()
+// The management window imports this file for qrSvg/newSecret only.
+if (!globalThis.ctvQrLib) main()
