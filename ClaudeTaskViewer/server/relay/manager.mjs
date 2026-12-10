@@ -5,7 +5,8 @@
 import http from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_DIR, DATA_DIR, PACKAGED, dataFile } from './paths.mjs'
@@ -67,10 +68,21 @@ const api = {
     const [app, web] = [await relay('/pairing/new', { long: false }), await relay('/pairing/new', { long: true })]
     return { svg: qrSvg(`ctv://pair?secret=${encodeURIComponent(app.secret)}&url=${encodeURIComponent(url)}`), web: `${url}/#pair=${encodeURIComponent(web.secret)}` }
   },
+  // Same data as the Worker status page, read straight from the local relay.
+  async dash() { return relay('/status') },
+  async history() { return relay('/history') },
+  async session({ id }) { return relay('/history/session', { id: String(id).slice(0, 64) }) },
   async removeDevice({ id }) { await relay('/devices/remove', { id: String(id).slice(0, 64) }); return api.status() },
   async deploy() { inConsole('deploy'); return { ok: true } },
   async sttSetup() { inConsole('stt-setup'); return { ok: true } },
   async claudeSetup() { inConsole('claude-setup'); return { ok: true } },
+  // Old installs (<= 0.7.1) downloaded the Whisper model into the Hugging Face cache; current ones use DATA_DIR.
+  async clearCache() {
+    const dir = join(process.env.HF_HOME || join(homedir(), '.cache', 'huggingface'), 'hub', 'models--mobiuslabsgmbh--faster-whisper-large-v3-turbo')
+    if (!existsSync(dir)) return { removed: false }
+    rmSync(dir, { recursive: true, force: true })
+    return { removed: true }
+  },
   async uninstall() {
     const unins = join(APP_DIR, 'unins000.exe') // written by the Inno Setup installer
     if (!win || !existsSync(unins)) throw new Error('Linux에서는 터미널에서 실행하세요: sudo apt remove voicedeck')

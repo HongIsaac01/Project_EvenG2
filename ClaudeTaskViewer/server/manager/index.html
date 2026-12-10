@@ -22,6 +22,16 @@
   .dev button { min-height: 36px; padding: 0 14px; font-size: 14px; flex: none; }
   .qr { background: #fff; padding: 10px; width: min(100%, 300px); align-self: center; }
   .qr svg { display: block; width: 100%; height: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .log { max-height: 220px; overflow-y: auto; font-size: 13px; }
+  .log div { display: grid; grid-template-columns: 64px 64px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .log .bad { color: var(--red); }
+  .sess { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 4px; color: inherit; font: inherit; cursor: pointer; }
+  .sess::before { content: "> "; color: var(--cyan); }
+  .sess:hover { background: var(--surface-2); }
+  .msg { padding: 10px 12px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+  .msg.user { background: color-mix(in srgb, var(--cyan) 15%, transparent); border-left: 3px solid var(--cyan); margin-left: 12%; }
+  .msg.assistant { background: var(--surface-2); border-left: 3px solid var(--magenta); margin-right: 6%; }
   .notice { color: var(--yellow); min-height: 1.5em; margin: 0; }
   .notice.err { color: var(--red); }
 </style>
@@ -50,18 +60,30 @@
     </section>
 
     <section class="card">
+      <h2 class="t5">실시간 상태</h2>
+      <div class="chips" id="chips"><span class="muted small">서버를 켜면 보여요</span></div>
+      <div class="log" id="activity"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="t5">대화 기록</h2>
+      <div id="hist"><p class="muted small">서버를 켜면 보여요</p></div>
+    </section>
+
+    <section class="card">
       <h2 class="t5">설정</h2>
       <button class="btn-weak" id="stt">음성 입력 설치</button>
       <button class="btn-weak" id="deploy">Cloudflare 다시 연결</button>
       <button class="btn-weak" id="claude">Claude Code 설치·로그인</button>
-      <p class="muted small">설치·연결은 새 창에서 단계별 안내와 함께 진행돼요.</p>
+      <button class="btn-weak-grey" id="cache">예전 음성 모델 캐시 지우기</button>
+      <p class="muted small">설치·연결은 새 창에서 단계별 안내와 함께 진행돼요. 캐시는 예전 버전이 받아 둔 모델(약 1.6GB)이에요.</p>
     </section>
 
     <p class="notice" id="notice"></p>
 
     <section class="card">
       <h2 class="t5">제거</h2>
-      <p class="muted small">서버를 끄고 VoiceDeck을 이 PC에서 지워요. 설정 폴더는 남아요.</p>
+      <p class="muted small">서버를 끄고 VoiceDeck을 이 PC에서 지워요. 설정·등록 기기·음성 모델까지 모두 지워요.</p>
       <button class="btn-danger" id="uninstall">VoiceDeck 제거</button>
     </section>
   </main>
@@ -121,13 +143,43 @@ $('devices').onclick = e => {
 }
 $('stt').onclick = () => act('sttSetup', null).then(r => r && notice('새 창에서 음성 입력 설치가 진행돼요 (10~30분). 끝나면 서버를 중지 → 시작 하세요.'))
 $('deploy').onclick = () => act('deploy', null).then(r => r && notice('새 창에서 Cloudflare 연결이 진행돼요. 끝나면 서버를 중지 → 시작 하세요.'))
+$('cache').onclick = () => act('clearCache', null, '지우는 중…').then(r => r && notice(r.removed ? '캐시를 지웠어요.' : '지울 캐시가 없어요.'))
 $('claude').onclick = () => act('claudeSetup', null).then(r => r && notice('새 창에서 Claude Code 확인·로그인이 진행돼요.'))
 $('uninstall').onclick = () => {
-  if (!confirm('VoiceDeck을 제거할까요? 서버가 꺼지고 제거 프로그램이 열려요.')) return
+  if (!confirm('VoiceDeck을 제거할까요? 서버(음성 포함)가 꺼지고, 설정·등록 기기·음성 모델도 함께 지워져요.')) return
   act('uninstall', null, '제거 프로그램 여는 중…').then(r => r && setTimeout(() => window.close(), 800))
 }
 
-const refresh = () => call('status').then(render, e => notice(e.message, true))
+const time = t => new Date(t).toLocaleTimeString()
+const LOGKIND = { hook: 'Claude', window: 'PC 창', approval: '허용', stt: '음성', request: '요청', cloud: '클라우드', phone: '휴대폰', device: '기기' }
+const chip = (on, label) => badge(label, on ? 'green' : 'grey')
+async function dash(running) {
+  if (!running) { $('chips').innerHTML = '<span class="muted small">서버를 켜면 보여요</span>'; $('activity').innerHTML = ''; return }
+  const d = await call('dash').catch(() => null); if (!d) return
+  $('chips').innerHTML = chip(true, time(d.startedAt) + '부터 켜짐') + chip(d.cloud, '클라우드 연결') + chip(d.remote, '지시 허용') + chip(d.stt, '음성 인식')
+    + badge('세션 ' + d.sessions, 'blue') + (d.waiting ? badge('허용 대기 ' + d.waiting, 'orange') : '')
+  $('activity').innerHTML = d.activity.map(a => `<div class="${a.ok ? '' : 'bad'}"><span class="muted">${time(a.at)}</span><span>${esc(LOGKIND[a.kind] || a.kind)}</span><span>${esc(a.text)}</span></div>`).join('')
+}
+let viewing = false
+async function history(running) {
+  if (viewing) return
+  if (!running) return $('hist').innerHTML = '<p class="muted small">서버를 켜면 보여요</p>'
+  const h = await call('history').catch(() => null); if (!h || viewing) return
+  $('hist').innerHTML = h.sessions.length ? h.sessions.map(x => `<button class="sess" data-id="${esc(x.id)}"><span class="strong">${esc(x.title || '(빈 세션)')}</span><br><span class="muted small">${new Date(x.updatedAt).toLocaleString()} · ${esc(x.cwd)}</span></button>`).join('') : '<p class="muted small">기록이 없어요</p>'
+}
+$('hist').onclick = async e => {
+  const t = e.target.closest('[data-id],[data-back]'); if (!t) return
+  if (t.dataset.back !== undefined) { viewing = false; return history(true) }
+  viewing = true
+  const b = await call('session', { id: t.dataset.id }).catch(err => (notice(err.message, true), null)); if (!b) return
+  $('hist').innerHTML = '<button class="btn-weak-grey" data-back>← 목록</button>' + (b.total > b.messages.length ? `<p class="muted small">최근 ${b.messages.length}개만 (전체 ${b.total}개)</p>` : '')
+    + b.messages.map(m => `<div class="msg ${m.role}">${esc(m.text)}<div class="muted small">${m.at ? new Date(m.at).toLocaleString() : ''}</div></div>`).join('')
+}
+let histAt = 0
+const refresh = () => call('status').then(s => {
+  render(s); dash(s.running)
+  if (Date.now() - histAt > 30000 || !s.running) { histAt = Date.now(); history(s.running) } // transcripts: read every 30 s, not every tick
+}, e => notice(e.message, true))
 refresh()
 setInterval(() => { if (!document.hidden) refresh() }, 4000)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })

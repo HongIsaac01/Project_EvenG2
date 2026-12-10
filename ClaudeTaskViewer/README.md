@@ -118,7 +118,7 @@ Autodesk 공식 **Fusion MCP Server**를 Claude Code에 등록하면, 안경·�
 | Cloudflare 다시 연결 / 서버 이름 바꾸기 | VoiceDeck 창의 **Cloudflare 다시 연결** / `ctv deploy` (휴대폰은 새 QR로 다시 연결) |
 | 모든 기기 등록 해제 (토큰 재발급) | cmd에서 `"%LOCALAPPDATA%\Programs\VoiceDeck\ctv.exe" token --rotate` / `ctv token --rotate` → 껐다 켜고 다시 등록 |
 | 업데이트 | 새 버전 설치파일을 실행 (설정·등록 기기는 유지) |
-| 제거 | VoiceDeck 창의 **제거** (또는 Windows 설정 → 앱). 서버 중지, Claude Code 훅 제거 / `sudo apt remove voicedeck` |
+| 제거 | VoiceDeck 창의 **제거** (또는 Windows 설정 → 앱). 서버(음성 포함) 중지, Claude Code 훅·설정 폴더(`%APPDATA%\VoiceDeck`) 삭제. Cloudflare Worker는 남으니 필요 없으면 대시보드에서 지우세요 / `sudo apt remove voicedeck` |
 
 ## 문제 해결
 

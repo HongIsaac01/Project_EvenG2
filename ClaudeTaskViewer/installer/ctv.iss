@@ -1,4 +1,4 @@
-﻿; Windows installer for the PC server. Built by .github/workflows/release-app.yml:
+; Windows installer for the PC server. Built by .github/workflows/release-app.yml:
 ;   node server/build-app.mjs  ->  release\app\  (+ release\app\node\ = private Node, used only for Cloudflare deploy)
 ;   iscc /DAppVersion=x.y.z installer\ctv.iss  ->  release\VoiceDeck-Setup-x.y.z.exe
 ; Per-user install: no admin prompt, no PATH change. Settings stay in %APPDATA%\VoiceDeck.
@@ -50,6 +50,10 @@ Filename: "{app}\ctv.exe"; Parameters: "stop"; Flags: runhidden waituntiltermina
 Filename: "{app}\ctv.exe"; Parameters: "hooks --remove"; Flags: runhidden waituntilterminated; RunOnceId: "hooks"
 ; The management window server may still hold ctv.exe open.
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ctv.exe"; Flags: runhidden waituntilterminated; RunOnceId: "kill"
+
+; Settings, registered devices, Whisper venv/model (%APPDATA%\VoiceDeck). Runs after [UninstallRun] stopped the servers.
+[UninstallDelete]
+Type: filesandordirs; Name: "{userappdata}\VoiceDeck"
 
 [Code]
 // Upgrade: stop the running relay first, or its ctv.exe stays locked and can't be replaced.

@@ -1,6 +1,6 @@
 // Single entry for the packaged app (ctv / ctv.exe), also runnable as `node relay/ctv.mjs <command>`.
 // Commands: app | start [--no-qr] | stop | relay | hook | qr | token [--rotate] | hooks [--remove] | deploy | stt-setup
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,6 +20,18 @@ function background(name, cmd, args, env = process.env) {
   writeFileSync(pid, String(child.pid))
   child.unref()
   console.log(`${name} started, log: ${dataFile(`${name}.log`)}`)
+}
+
+// Stops a background process started by background(); waits so its files are released.
+function stopProc(name) {
+  const pid = dataFile(`.${name}.pid`)
+  if (!alive(pid)) return rmSync(pid, { force: true })
+  const n = readFileSync(pid, 'utf8').trim()
+  // Windows: whisper runs under cmd.exe, so kill the whole tree.
+  if (win) spawnSync('taskkill', ['/pid', n, '/T', '/F'], { stdio: 'ignore' })
+  else process.kill(Number(n))
+  rmSync(pid, { force: true })
+  console.log(`${name} stopped.`)
 }
 
 const commands = {
@@ -67,6 +79,8 @@ const commands = {
   },
   app: async () => (await import('./manager.mjs')).main(),
   'stt-setup': () => {
+    // Reinstall over a running Whisper: its python holds files in the venv (Permission denied), so stop it first.
+    stopProc('whisper')
     const script = join(APP_DIR, 'whisper', win ? 'setup.bat' : 'setup.sh')
     spawn(win ? 'cmd.exe' : 'bash', win ? ['/c', script] : [script], { stdio: 'inherit', env: sttEnv() }).on('exit', c => process.exit(c ?? 1))
   },
@@ -89,23 +103,18 @@ const commands = {
       console.log('서버는 백그라운드에서 계속 돌아요. 이 창은 닫아도 돼요 (설치 직후엔 20초 뒤 자동으로 닫혀요).')
     }
   },
-  stop() {
-    for (const name of ['relay', 'whisper']) {
-      const pid = dataFile(`.${name}.pid`)
-      if (!alive(pid)) { rmSync(pid, { force: true }); continue }
-      const n = readFileSync(pid, 'utf8').trim()
-      // Windows: whisper runs under cmd.exe, so kill the whole tree.
-      if (win) spawn('taskkill', ['/pid', n, '/T', '/F'], { stdio: 'ignore' })
-      else process.kill(Number(n))
-      rmSync(pid, { force: true })
-      console.log(`${name} stopped.`)
-    }
-  },
+  stop() { for (const name of ['relay', 'whisper']) stopProc(name) },
 }
 
 const cmd = process.argv[2]
 if (!commands[cmd]) {
   console.log(`Usage: ctv <${Object.keys(commands).join('|')}>`)
   process.exit(cmd ? 1 : 0)
+}
+// Windows console "Quick Edit": a click in the window selects text and PAUSES the program until Enter,
+// which looked like the setup hanging. Turn it off for this console (child processes share it).
+if (win && ['claude-setup', 'deploy', 'stt-setup', 'start'].includes(cmd)) {
+  const ps = `$s='[DllImport("kernel32.dll")]public static extern IntPtr GetStdHandle(int h);[DllImport("kernel32.dll")]public static extern bool GetConsoleMode(IntPtr h,out uint m);[DllImport("kernel32.dll")]public static extern bool SetConsoleMode(IntPtr h,uint m);';$k=Add-Type -MemberDefinition $s -Name C -Namespace Q -PassThru;$h=$k::GetStdHandle(-10);$m=0;[void]$k::GetConsoleMode($h,[ref]$m);[void]$k::SetConsoleMode($h,(($m -band -bnot 0x40) -bor 0x80))`
+  spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { stdio: 'inherit' })
 }
 Promise.resolve().then(commands[cmd]).catch(e => { console.error(`\n[오류] ${e?.message ?? e}`); process.exit(1) })
