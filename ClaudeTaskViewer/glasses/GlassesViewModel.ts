@@ -158,8 +158,8 @@ export class GlassesViewModel extends Observable<GlassesState> {
       if (g === 'double') return side === 'L' ? this.openList() : void (this.selected && this.cancelTask()) // right double-tap = cancel the task
       return side === 'L' ? this.openList() : void (this.selected && this.holdStart())
     }
-    // session list: tap opens the highlighted row, left double-tap exits
-    if (g === 'double') return side === 'R' ? undefined : this.exitApp() // root page: system exit confirmation
+    // session list (root page): any double-tap, either temple or ring, opens the system exit dialog (store QA requirement)
+    if (g === 'double') return this.exitApp()
     this.rowActions[row]?.()
   }
 

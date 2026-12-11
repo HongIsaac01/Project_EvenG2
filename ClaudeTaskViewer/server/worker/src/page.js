@@ -61,7 +61,7 @@ button.link:hover{box-shadow:inset 0 0 12px rgba(94,230,192,.35)}
 <tr><th>화면</th><th>조작</th><th>동작</th></tr>
 <tr><td>세션 목록</td><td>스와이프</td><td>세션 이동</td></tr>
 <tr><td>세션 목록</td><td>탭</td><td>선택한 줄 열기 (<code>+ New session</code> = 새 세션 시작)</td></tr>
-<tr><td>세션 목록</td><td>왼쪽 더블탭</td><td>앱 종료</td></tr>
+<tr><td>세션 목록</td><td>더블탭 (양쪽)</td><td>앱 종료</td></tr>
 <tr><td>세션 화면</td><td>왼쪽 스와이프</td><td>대화 스크롤</td></tr>
 <tr><td>세션 화면</td><td>왼쪽 탭 / 더블탭</td><td>목록으로</td></tr>
 <tr><td>세션 화면</td><td>오른쪽 탭</td><td>녹음 시작</td></tr>
