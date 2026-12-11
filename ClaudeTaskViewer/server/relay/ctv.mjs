@@ -2,7 +2,7 @@
 // Commands: app | start [--no-qr] | stop | relay | hook | qr | token [--rotate] | hooks [--remove] | deploy | stt-setup
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_DIR, DATA_DIR, PACKAGED, dataFile } from './paths.mjs'
 
@@ -56,7 +56,14 @@ const commands = {
         : spawnSync('bash', ['-c', 'curl -fsSL https://claude.ai/install.sh | bash'], { stdio: 'inherit' })
       if (r.status !== 0 || (!onPath() && !existsSync(local))) throw new Error('Claude Code 설치 실패. 위 메시지를 확인하거나 https://docs.claude.com/en/docs/claude-code/setup 를 따라 직접 설치하세요.')
     }
-    // A fresh install updates PATH only for new windows: point the relay at the file directly.
+    // The Windows native installer leaves %USERPROFILE%\.local\bin off PATH ("claude" not found in a new terminal):
+    // add it to the user PATH for good, and to this process so the steps below find it.
+    if (win && existsSync(local) && !onPath()) {
+      const dir = dirname(local)
+      spawnSync('powershell.exe', ['-NoProfile', '-Command', `$p=[Environment]::GetEnvironmentVariable('Path','User'); if (($p -split ';') -notcontains '${dir}') { [Environment]::SetEnvironmentVariable('Path', (($p.TrimEnd(';') + ';${dir}').TrimStart(';')), 'User') }`], { stdio: 'inherit' })
+      process.env.PATH = `${process.env.PATH};${dir}`
+      console.log(`PATH에 추가했어요: ${dir} (새로 여는 터미널부터 claude 명령이 돼요)`)
+    }
     if (!onPath() && existsSync(local)) setEnv('CTV_CLAUDE_BIN', local)
     const bin = onPath() ? 'claude' : local
     // shortcut: login is detected from Claude Code's own files; if their location changes we just show the login once more.

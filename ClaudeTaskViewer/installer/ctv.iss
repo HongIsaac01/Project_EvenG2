@@ -1,4 +1,4 @@
-; Windows installer for the PC server. Built by .github/workflows/release-app.yml:
+﻿; Windows installer for the PC server. Built by .github/workflows/release-app.yml:
 ;   node server/build-app.mjs  ->  release\app\  (+ release\app\node\ = private Node, used only for Cloudflare deploy)
 ;   iscc /DAppVersion=x.y.z installer\ctv.iss  ->  release\VoiceDeck-Setup-x.y.z.exe
 ; Per-user install: no admin prompt, no PATH change. Settings stay in %APPDATA%\VoiceDeck.
@@ -41,9 +41,12 @@ Name: "{autodesktop}\VoiceDeck"; Filename: "{app}\ctv.exe"; Parameters: "app"; F
 Name: "{userstartup}\VoiceDeck"; Filename: "{app}\ctv.exe"; Parameters: "start --no-qr"; Flags: runminimized; Tasks: autostart
 
 [Run]
-Filename: "{app}\ctv.exe"; Parameters: "stt-setup"; Description: "음성 입력 설치"; Flags: waituntilterminated; Tasks: voice
-; First run: Cloudflare login + Worker deploy (skipped later if you choose), then start and show the pairing QR.
-Filename: "{cmd}"; Parameters: "/c """"{app}\ctv.exe"" claude-setup && ""{app}\ctv.exe"" deploy && ""{app}\ctv.exe"" start --no-qr && ""{app}\ctv.exe"" app || pause"""; Description: "Claude Code 설치 확인 + Cloudflare 연결 후 시작 → VoiceDeck 창이 열려요 (검은 창에서 단계별 안내)"; Flags: postinstall nowait
+; Setup runs inside the installer, in order, each waiting for the last: Claude Code install + login first,
+; then Cloudflare, then (optional) voice. The server starts only at the end, so no Claude window opens before login.
+Filename: "{cmd}"; Parameters: "/c """"{app}\ctv.exe"" claude-setup || pause"""; StatusMsg: "1/3 Claude Code 설치·로그인 (검은 창의 안내를 따라 주세요)"; Flags: waituntilterminated
+Filename: "{cmd}"; Parameters: "/c """"{app}\ctv.exe"" deploy || pause"""; StatusMsg: "2/3 Cloudflare 연결 (검은 창의 안내를 따라 주세요)"; Flags: waituntilterminated
+Filename: "{app}\ctv.exe"; Parameters: "stt-setup"; StatusMsg: "3/3 음성 입력 설치 (10~30분)"; Flags: waituntilterminated; Tasks: voice
+Filename: "{cmd}"; Parameters: "/c """"{app}\ctv.exe"" start --no-qr && ""{app}\ctv.exe"" app || pause"""; Description: "VoiceDeck 시작 (창이 열려요)"; Flags: postinstall nowait runminimized
 
 [UninstallRun]
 Filename: "{app}\ctv.exe"; Parameters: "stop"; Flags: runhidden waituntilterminated; RunOnceId: "stop"
@@ -98,7 +101,7 @@ begin
     '   처음이면 workers.dev 하위 도메인(원하는 영문 이름)을 정하라고 나와요.' + #13#10 +
     '   배포한 Hello World는 나중에 지워도 돼요.' + #13#10#13#10 +
     '3. 이미 계정과 하위 도메인이 있으면 바로 [다음]을 누르세요.' + #13#10 +
-    '   설치가 끝나면 검은 창에서 Claude 로그인(Pro/Max 계정) → Cloudflare 로그인 순서로 안내가 나와요.';
+    '   설치 중에 검은 창에서 Claude 로그인(Pro/Max 계정) → Cloudflare 로그인 순서로 안내가 나와요.';
   B1 := TNewButton.Create(Page);
   B1.Parent := Page.Surface;
   B1.Caption := 'Cloudflare 가입';
