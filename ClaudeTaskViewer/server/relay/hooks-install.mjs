@@ -12,8 +12,15 @@ import template from './claude-settings.example.json' with { type: 'json' }
 
 // Packaged: the hook is the ctv executable itself (`"<ctv>" hook`); folder install: node + relay/hook.mjs.
 const HOOK = (PACKAGED ? process.execPath : fileURLToPath(new URL('hook.mjs', import.meta.url))).replaceAll('\\', '/')
-const command = hook => PACKAGED ? `"${hook}" hook` : `node "${hook}"`
-const isOurs = h => h.command?.includes('relay/hook.mjs') || /ctv(\.exe)?" hook$/.test(h.command ?? '')
+// Claude Code runs hooks in Git Bash, or in PowerShell when Git Bash is missing. A quoted path followed by an
+// argument ("C:/x/ctv.exe" hook) is a parse error in PowerShell, so the exe path goes unquoted: Windows uses
+// the 8.3 short path (no spaces) when the real one has spaces.
+const shortPath = p => {
+  if (process.platform !== 'win32' || !p.includes(' ')) return p
+  try { return execFileSync('cmd.exe', ['/d', '/c', `for %I in ("${p}") do @echo %~sI`], { encoding: 'utf8' }).trim().replaceAll('\\', '/') } catch { return p }
+}
+const command = hook => PACKAGED ? `${shortPath(hook)} hook` : `node "${hook}"`
+const isOurs = h => h.command?.includes('relay/hook.mjs') || /ctv(\.exe)?"? hook$/.test(h.command ?? '')
 
 // Merges our hooks into a settings object (pure, for the self-check below).
 export function merge(settings, template, hookPath, remove = false) {
