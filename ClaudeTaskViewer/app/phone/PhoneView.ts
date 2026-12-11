@@ -70,7 +70,7 @@ const sttGuide = (st: PhoneState) => !st.sttGuide ? '' : `
     <p class="body">음성 인식은 내 PC에서 Whisper large-v3-turbo 모델로 처리해요. 기본 설치에는 들어 있지 않아서 한 번 추가 설치가 필요해요.</p>
     <ol class="steps">
           <li>서버를 켜면 PC에 Claude Code 창이 하나 열리고, 세션이 목록과 안경에 나타나요.</li>
-          <li><b>왼쪽 다리</b>: 앞·뒤 스와이프로 세션 고르기 → <b>탭</b>으로 열기. 맨 위 <b>+ New session</b>을 탭하면 PC에 빈 새 세션이 열려요. 세션 화면에서 <b>왼쪽 스와이프</b> = 대화 스크롤, <b>왼쪽 탭</b> = 목록, 목록에서 <b>두 번 탭</b> = 앱 종료.</li>
+          <li><b>왼쪽 다리</b>: 앞·뒤 스와이프로 세션 고르기 → <b>탭</b>으로 열기. 맨 위 <b>+ New session</b>을 탭하면 PC에 빈 새 세션이 열려요. 세션 화면에서 <b>스와이프</b>(양쪽 다리) = 대화 스크롤, <b>왼쪽 탭</b> = 목록, 목록에서 <b>두 번 탭</b> = 앱 종료.</li>
           <li><b>오른쪽 다리</b>: <b>탭</b> = 녹음 시작 / 다시 탭 = 보내기, <b>두 번 탭</b> = 진행 중 작업 취소</li>
           <li>허용 요청이 뜨면 스와이프로 <b>Allow / Deny</b>를 고르고 <b>탭</b>으로 확정해요 (녹음보다 선택이 먼저).</li>
           <li>지시·새 세션은 PC에 <b>새 Claude Code 창</b>으로 열려요. Remote Control을 켜 두면 claude.ai/code에도 보여요.</li>

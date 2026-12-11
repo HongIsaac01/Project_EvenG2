@@ -262,9 +262,9 @@ http.createServer(async (req, res) => {
   const route = `${req.method} ${url.pathname}`
   const device = String(req.headers['x-ctv-device'] ?? '') // set by the bridge: which registered device asked
   if (device) touch(device)
-  if (route !== 'POST /hook' && route !== 'GET /events' && route !== 'POST /approval' && route !== 'POST /status' && !url.pathname.startsWith('/history')) {
-    res.on('finish', () => act('request', res.statusCode < 400, `${url.pathname} → ${res.statusCode}`))
-  }
+  // Polls (status page / manager window: GET /status, /devices every few s) are logged only when they fail.
+  const quiet = req.method === 'GET' || route === 'POST /hook' || route === 'POST /approval' || route === 'POST /status'
+  res.on('finish', () => { if (!quiet || res.statusCode >= 400) act('request', res.statusCode < 400, `${url.pathname} → ${res.statusCode}`) })
 
   try {
     if (route === 'GET /events') {

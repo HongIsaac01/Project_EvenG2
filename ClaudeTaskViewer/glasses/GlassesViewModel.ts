@@ -18,30 +18,20 @@ export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'hold' | 'release'
 // text on top (read-only), and a short native list of actions at the bottom (the only input target).
 export interface GlassesState { text: string; items: string[] }
 
-const width = (t: string) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e7f ? 2 : 1), 0)
-const linesOf = (t: string) => Math.max(1, Math.ceil(width(t) / LINE_WIDTH))
+const cw = (c: string) => (c.charCodeAt(0) > 0x2e7f ? 2 : 1)
 
-// Oldest to newest, keeping only the newest lines that fit, so the latest is at the bottom.
-export function tail(lines: string[], room: number): string[] {
+// Split each log entry into display lines of ~LINE_WIDTH so long replies can be scrolled through, not cut.
+export function wrap(lines: string[]): string[] {
   const out: string[] = []
-  let used = 0
-  for (let i = lines.length - 1; i >= 0; i--) {
-    used += linesOf(lines[i])
-    if (used > room) {
-      // Always show the newest line, cut to what fits (a long Claude reply would otherwise blank the screen).
-      if (!out.length) out.push(fit(lines[i], room * LINE_WIDTH))
-      break
+  for (const l of lines) {
+    let cur = '', w = 0
+    for (const c of l) {
+      if (w + cw(c) > LINE_WIDTH) { out.push(cur); cur = ''; w = 0 }
+      cur += c; w += cw(c)
     }
-    out.unshift(lines[i])
+    out.push(cur)
   }
   return out
-}
-
-function fit(t: string, max: number): string {
-  let w = 0, i = 0
-  const cs = [...t]
-  for (; i < cs.length && w + (cs[i].charCodeAt(0) > 0x2e7f ? 2 : 1) <= max - 1; i++) w += cs[i].charCodeAt(0) > 0x2e7f ? 2 : 1
-  return i < cs.length ? cs.slice(0, i).join('') + '…' : t
 }
 
 export function approvalScreen(a: Approval, session: string | undefined, more: number): GlassesState {
@@ -51,13 +41,15 @@ export function approvalScreen(a: Approval, session: string | undefined, more: n
 
 // One action row only: with a single row every swipe hits the list edge, so the firmware reports it
 // (SCROLL_TOP / SCROLL_BOTTOM) and we scroll the log. Taps are told apart by temple.
-const DETAIL_ROW = ['R tap: speak · R 2x: cancel · L tap: list · L swipe: scroll']
+const DETAIL_ROW = ['R tap: speak · R 2x: cancel · L tap: list · swipe: scroll']
 
-// back: how many lines up from the newest (0 = latest at the bottom).
+// back: how many display lines up from the newest (0 = latest at the bottom).
 export function detailScreen(s: Session, note = '', back = 0): GlassesState {
   // No separator line: every line goes to the log.
   const head = `[ OPEN ] ${ICON[s.status]} ${s.name}${back ? `  ▲ ${back} up` : ''}${note ? `  ${note}` : ''}`
-  const log = tail(s.lines.slice(0, s.lines.length - back), TEXT_LINES - head.split('\n').length)
+  const all = wrap(s.lines)
+  const end = all.length - back
+  const log = all.slice(Math.max(0, end - (TEXT_LINES - 1)), end)
   return { text: `${head}\n${log.join('\n') || '(no messages yet)'}`, items: DETAIL_ROW }
 }
 
@@ -108,7 +100,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (this.view === 'detail' && s) {
       const a = this.pending
       if (a) return this.set(approvalScreen(a, this.sessions.find(x => x.id === a.sessionId)?.name, this.approvals.length - 1))
-      this.back = Math.min(this.back, Math.max(0, s.lines.length - 1))
+      this.back = Math.min(this.back, Math.max(0, wrap(s.lines).length - 1))
       return this.set(detailScreen(s, [note, this.debug && `[${this.debug}]`].filter(Boolean).join(' '), this.back))
     }
     // The open session can be briefly missing from an update (e.g. a reconnect snapshot while the PC swaps its
@@ -139,8 +131,8 @@ export class GlassesViewModel extends Observable<GlassesState> {
   // index: list row the firmware had highlighted (undefined if only a side event arrived).
   input(g: Gesture, side: Side, index?: number) {
     if (g === 'hold' || g === 'release') return
-    if (g === 'up' || g === 'down') { // left-temple swipe scrolls the log on an open session (lists move in firmware elsewhere)
-      if (side !== 'R' && this.view === 'detail' && this.selected && !this.holding && !this.pending) { this.back = Math.max(0, this.back + (g === 'up' ? 1 : -1)); this.sync() }
+    if (g === 'up' || g === 'down') { // either temple scrolls the log on an open session (lists move in firmware elsewhere)
+      if (this.view === 'detail' && this.selected && !this.holding && !this.pending) { this.back = Math.max(0, this.back + (g === 'up' ? 1 : -1)); this.sync() }
       return
     }
     const row = index ?? (side === 'L' ? 1 : 0)
