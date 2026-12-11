@@ -35,7 +35,7 @@ if (!VIEW_TOKEN) {
   process.exit(1)
 }
 
-const MAX_LINES = 50
+const MAX_LINES = 300 // whole-session log for the glasses (paged there)
 const MAX_SESSIONS = 20 // glasses list holds 20 items
 const MAX_BODY = 1_000_000
 const MAX_AUDIO = 8_000_000 // ~4 min of 16 kHz s16le mono

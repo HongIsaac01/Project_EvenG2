@@ -8,7 +8,10 @@ const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!'
 const LABEL: Record<Status, string> = { idle: 'idle', working: 'working', waiting: 'needs you', done: 'done', ended: 'closed' }
 const LIST_ROWS = 4 // rows visible in the 144 px list: the firmware only moves the highlight over visible rows
 const ROW_CHARS = 60 // list item limit is 64
-const TEXT_MAX = 1900 // textContainerUpgrade limit is 2,000 chars
+// textContainerUpgrade really allows 999 UTF-8 bytes (simulator: "exceeds limit of 999 bytes"); Korean is 3 bytes/char.
+const PAGE_BYTES = 880 // leaves room for the header line
+const enc = new TextEncoder()
+const bytes = (t: string) => enc.encode(t).length
 
 export type Side = 'L' | 'R' | undefined // undefined: firmware did not say which temple
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'hold' | 'release'
@@ -27,11 +30,38 @@ export function approvalScreen(a: Approval, session: string | undefined, more: n
 // Single taps carry no temple on hardware (→ speak); double-taps do (L = list, R = cancel).
 const DETAIL_ROW = ['tap: speak · L 2x: list · R 2x: cancel · swipe: scroll']
 
-export function detailScreen(s: Session, note = ''): GlassesState {
-  let text = `[ OPEN ] ${ICON[s.status]} ${s.name}${note ? `  ${note}` : ''}`
-  if (!s.lines.length) text += '\n(no messages yet)'
-  for (let i = s.lines.length - 1; i >= 0 && text.length + s.lines[i].length < TEXT_MAX; i--) text += `\n${s.lines[i]}`
-  return { text, items: DETAIL_ROW, scroll: true }
+// Whole log, newest first, in chunks that fit one text container. The firmware scrolls inside a chunk and
+// reports SCROLL_BOTTOM / SCROLL_TOP at its ends; the view model then flips to the older / newer chunk.
+export function logPages(lines: string[]): string[] {
+  const pages: string[] = []
+  let cur = ''
+  const fits = (t: string) => bytes(t) <= PAGE_BYTES
+  for (let i = lines.length - 1; i >= 0; i--) {
+    for (const piece of split(lines[i])) {
+      const next = cur ? `${cur}\n${piece}` : piece
+      if (cur && !fits(next)) { pages.push(cur); cur = piece } else cur = next
+    }
+  }
+  if (cur || !pages.length) pages.push(cur || '(no messages yet)')
+  return pages
+}
+
+// A single entry longer than a page is cut into page-sized pieces (in reading order).
+function split(line: string): string[] {
+  const out: string[] = []
+  let cur = ''
+  for (const c of line) { if (bytes(cur + c) > PAGE_BYTES) { out.push(cur); cur = '' } cur += c }
+  return [...out, cur]
+}
+
+// page: 0 = newest chunk.
+export function detailScreen(s: Session, note = '', page = 0): GlassesState {
+  const pages = logPages(s.lines)
+  const p = Math.min(page, pages.length - 1)
+  const more = pages.length > 1 ? `  ${p + 1}/${pages.length}` : ''
+  let head = `[ OPEN ] ${ICON[s.status]} ${s.name}${more}${note ? `  ${note}` : ''}`
+  while (bytes(head) > 90) head = head.slice(0, -1) // page + head + tail must stay under 999 bytes
+  return { text: `${head}\n${pages[p]}${p < pages.length - 1 ? '\n▼ swipe for older' : ''}`, items: DETAIL_ROW, scroll: true }
 }
 
 const NEW_ROW = '+ New session'
@@ -43,6 +73,7 @@ const byLive = (a: Session, b: Session) => Number(a.status === 'ended') - Number
 export class GlassesViewModel extends Observable<GlassesState> {
   private view: 'list' | 'detail' = 'list'
   private page = 0 // session list page (older sessions further down)
+  private logPage = 0 // detail: which chunk of the log (0 = newest)
   private rowActions: (() => void)[] = [] // what each visible list row does
   private overlay: GlassesState | null = null // recording / transcribing screen
   private selectedId: string | null = null
@@ -80,7 +111,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (this.view === 'detail' && s) {
       const a = this.pending
       if (a) return this.set(approvalScreen(a, this.sessions.find(x => x.id === a.sessionId)?.name, this.approvals.length - 1))
-      return this.set(detailScreen(s, [note, this.debug && `[${this.debug}]`].filter(Boolean).join(' ')))
+      return this.set(detailScreen(s, [note, this.debug && `[${this.debug}]`].filter(Boolean).join(' '), this.logPage))
     }
     // The open session can be briefly missing from an update (e.g. a reconnect snapshot while the PC swaps its
     // window): stay on it instead of dropping to the list.
@@ -110,7 +141,13 @@ export class GlassesViewModel extends Observable<GlassesState> {
   // index: list row the firmware had highlighted (undefined if only a side event arrived).
   input(g: Gesture, side: Side, index?: number) {
     if (g === 'hold' || g === 'release') return
-    if (g === 'up' || g === 'down') return // scrolling happens in firmware (text or list)
+    if (g === 'up' || g === 'down') { // firmware scrolls inside the text; these arrive at its ends
+      const s = this.view === 'detail' && !this.pending && !this.holding ? this.selected : undefined
+      if (!s) return
+      const next = Math.max(0, Math.min(logPages(s.lines).length - 1, this.logPage + (g === 'down' ? 1 : -1)))
+      if (next !== this.logPage) { this.logPage = next; this.sync() }
+      return
+    }
     const row = index ?? (side === 'L' ? 1 : 0)
     if (this.holding) { // recording: tap = send, double-tap or the Discard row = discard
       if (g === 'double' || (side === undefined && row === 1)) void this.discardRecording()
@@ -141,7 +178,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     this.status('… Opening a new session on the PC')
     const id = await this.relay.newSession('')
     if (!id) return this.status('New session failed', 4000)
-    this.selectedId = id; this.view = 'detail'
+    this.selectedId = id; this.logPage = 0; this.view = 'detail'
     this.status('', 0)
   }
 

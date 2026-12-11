@@ -9,9 +9,9 @@ test('tool use shows tool and command', () => {
   )
 })
 
-test('long prompt is clipped to 80 chars', () => {
-  const { line } = summarize({ hook_event_name: 'UserPromptSubmit', prompt: 'x'.repeat(200) })
-  assert.equal(line.length, 82) // "> " + 80
+test('long prompt is clipped to 300 chars', () => {
+  const { line } = summarize({ hook_event_name: 'UserPromptSubmit', prompt: 'x'.repeat(500) })
+  assert.equal(line.length, 302) // "> " + 300
 })
 
 test('stop and notification map to statuses', () => {
