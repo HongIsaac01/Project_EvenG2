@@ -33,7 +33,7 @@ jobs:
       - name: Private Node (wrangler only)
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o node.zip "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-win-x64.zip"
-          unzip -q node.zip && mv "node-v$NODE_VERSION-win-x64" release/app/node
+          7z x -y node.zip >/dev/null && mv "node-v$NODE_VERSION-win-x64" release/app/node
       - name: Installer
         shell: pwsh
         run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe" /DAppVersion=$env:VERSION installer\ctv.iss'
