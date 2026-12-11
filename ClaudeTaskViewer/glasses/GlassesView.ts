@@ -36,31 +36,31 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
 
   // The only layout: read-only text on top + a short native list of actions (input target). Same containers,
   // same place on every screen: the glasses keep a container's position across rebuilds.
-  const page = (header: string, items: string[]) => ({
+  const page = (header: string, items: string[], scroll: boolean) => ({
     containerTotalNum: 2,
     textObject: [new TextContainerProperty({
       xPosition: 0, yPosition: 0, width: 576, height: 144,
       borderWidth: 1, borderColor: 8, borderRadius: 0, paddingLength: 6, // dim neon edge (DESIGN.md: quiet screens keep one edge)
-      containerID: 1, containerName: 'header', content: header, isEventCapture: 0,
+      containerID: 1, containerName: 'header', content: header, isEventCapture: scroll ? 1 : 0,
     })],
     listObject: [new ListContainerProperty({
       xPosition: 0, yPosition: 144, width: 576, height: 144,
       borderWidth: 0, paddingLength: 4,
-      containerID: 2, containerName: 'rows', isEventCapture: 1,
+      containerID: 2, containerName: 'rows', isEventCapture: scroll ? 0 : 1,
       itemContainer: new ListItemContainerProperty({ itemCount: items.length, itemWidth: 560, isItemSelectBorderEn: 1, itemName: items }),
     })],
   })
 
   let shownItems = ''
   function render(s: GlassesState) {
-    const items = s.items.join('\n')
+    const items = `${s.scroll ? 1 : 0}${s.items.join('\n')}` // capture target changes need a rebuild too
     if (s.text === shown && items === shownItems) return
     const rebuild = !started || items !== shownItems // list items can't be updated in place
     shown = s.text
     shownItems = items
     const fill = () => run(() => bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: 'header', content: s.text })))
     if (!rebuild) return fill()
-    const p = page(' ', s.items) // text filled in place after: higher limit, safe for Korean bytes
+    const p = page(' ', s.items, !!s.scroll) // text filled in place after: higher limit, safe for Korean bytes
     const first = !started
     started = true
     run(async () => {

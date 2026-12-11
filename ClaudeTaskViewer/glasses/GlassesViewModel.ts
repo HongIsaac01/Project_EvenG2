@@ -8,49 +8,30 @@ const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!'
 const LABEL: Record<Status, string> = { idle: 'idle', working: 'working', waiting: 'needs you', done: 'done', ended: 'closed' }
 const LIST_ROWS = 4 // rows visible in the 144 px list: the firmware only moves the highlight over visible rows
 const ROW_CHARS = 60 // list item limit is 64
-const TEXT_LINES = 5 // lines that fit the text area (576 x 144)
-const LINE_WIDTH = 45 // ~ASCII chars per line; wide (Korean) chars count double
+const TEXT_MAX = 1900 // textContainerUpgrade limit is 2,000 chars
 
 export type Side = 'L' | 'R' | undefined // undefined: firmware did not say which temple
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'hold' | 'release'
 
 // Every screen has the same containers at the same place (the glasses don't move containers on rebuild):
 // text on top (read-only), and a short native list of actions at the bottom (the only input target).
-export interface GlassesState { text: string; items: string[] }
-
-const cw = (c: string) => (c.charCodeAt(0) > 0x2e7f ? 2 : 1)
-
-// Split each log entry into display lines of ~LINE_WIDTH so long replies can be scrolled through, not cut.
-export function wrap(lines: string[]): string[] {
-  const out: string[] = []
-  for (const l of lines) {
-    let cur = '', w = 0
-    for (const c of l) {
-      if (w + cw(c) > LINE_WIDTH) { out.push(cur); cur = ''; w = 0 }
-      cur += c; w += cw(c)
-    }
-    out.push(cur)
-  }
-  return out
-}
+// scroll: the text takes input instead of the list, so the firmware scrolls it (swipes on a list never reach the app).
+export interface GlassesState { text: string; items: string[]; scroll?: boolean }
 
 export function approvalScreen(a: Approval, session: string | undefined, more: number): GlassesState {
   const body = a.summary.length > 200 ? a.summary.slice(0, 199) + '…' : a.summary
   return { text: `! Allow ${a.tool}?${more ? ` (+${more})` : ''}  ${session ?? ''}\n━━━━━━━━━━━━━━━━\n${body}`, items: ['✓ Allow', '✕ Deny'] }
 }
 
-// One action row only: with a single row every swipe hits the list edge, so the firmware reports it
-// (SCROLL_TOP / SCROLL_BOTTOM) and we scroll the log. Taps are told apart by temple.
-const DETAIL_ROW = ['R tap: speak · R 2x: cancel · L tap: list · swipe: scroll']
+// The firmware scrolls the text from the top, so the newest entry comes first (each entry reads top-down).
+// Single taps carry no temple on hardware (→ speak); double-taps do (L = list, R = cancel).
+const DETAIL_ROW = ['tap: speak · L 2x: list · R 2x: cancel · swipe: scroll']
 
-// back: how many display lines up from the newest (0 = latest at the bottom).
-export function detailScreen(s: Session, note = '', back = 0): GlassesState {
-  // No separator line: every line goes to the log.
-  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}${back ? `  ▲ ${back} up` : ''}${note ? `  ${note}` : ''}`
-  const all = wrap(s.lines)
-  const end = all.length - back
-  const log = all.slice(Math.max(0, end - (TEXT_LINES - 1)), end)
-  return { text: `${head}\n${log.join('\n') || '(no messages yet)'}`, items: DETAIL_ROW }
+export function detailScreen(s: Session, note = ''): GlassesState {
+  let text = `[ OPEN ] ${ICON[s.status]} ${s.name}${note ? `  ${note}` : ''}`
+  if (!s.lines.length) text += '\n(no messages yet)'
+  for (let i = s.lines.length - 1; i >= 0 && text.length + s.lines[i].length < TEXT_MAX; i--) text += `\n${s.lines[i]}`
+  return { text, items: DETAIL_ROW, scroll: true }
 }
 
 const NEW_ROW = '+ New session'
@@ -62,7 +43,6 @@ const byLive = (a: Session, b: Session) => Number(a.status === 'ended') - Number
 export class GlassesViewModel extends Observable<GlassesState> {
   private view: 'list' | 'detail' = 'list'
   private page = 0 // session list page (older sessions further down)
-  private back = 0 // detail log scroll: lines up from the newest
   private rowActions: (() => void)[] = [] // what each visible list row does
   private overlay: GlassesState | null = null // recording / transcribing screen
   private selectedId: string | null = null
@@ -100,8 +80,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (this.view === 'detail' && s) {
       const a = this.pending
       if (a) return this.set(approvalScreen(a, this.sessions.find(x => x.id === a.sessionId)?.name, this.approvals.length - 1))
-      this.back = Math.min(this.back, Math.max(0, wrap(s.lines).length - 1))
-      return this.set(detailScreen(s, [note, this.debug && `[${this.debug}]`].filter(Boolean).join(' '), this.back))
+      return this.set(detailScreen(s, [note, this.debug && `[${this.debug}]`].filter(Boolean).join(' ')))
     }
     // The open session can be briefly missing from an update (e.g. a reconnect snapshot while the PC swaps its
     // window): stay on it instead of dropping to the list.
@@ -123,7 +102,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     this.rowActions = rows.map(r => r[1])
     const more = pages > 1 ? `  (page ${this.page + 1}/${pages})` : ''
     this.set({
-      text: `Claude sessions${more}\n${waiting}${note || 'Swipe, then L tap to open'}`,
+      text: `Claude sessions${more}\n${waiting}${note || 'Swipe, then tap to open'}`,
       items: rows.map(r => r[0]),
     })
   }
@@ -131,10 +110,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
   // index: list row the firmware had highlighted (undefined if only a side event arrived).
   input(g: Gesture, side: Side, index?: number) {
     if (g === 'hold' || g === 'release') return
-    if (g === 'up' || g === 'down') { // either temple scrolls the log on an open session (lists move in firmware elsewhere)
-      if (this.view === 'detail' && this.selected && !this.holding && !this.pending) { this.back = Math.max(0, this.back + (g === 'up' ? 1 : -1)); this.sync() }
-      return
-    }
+    if (g === 'up' || g === 'down') return // scrolling happens in firmware (text or list)
     const row = index ?? (side === 'L' ? 1 : 0)
     if (this.holding) { // recording: tap = send, double-tap or the Discard row = discard
       if (g === 'double' || (side === undefined && row === 1)) void this.discardRecording()
@@ -165,7 +141,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     this.status('… Opening a new session on the PC')
     const id = await this.relay.newSession('')
     if (!id) return this.status('New session failed', 4000)
-    this.selectedId = id; this.back = 0; this.view = 'detail'
+    this.selectedId = id; this.view = 'detail'
     this.status('', 0)
   }
 
@@ -175,7 +151,6 @@ export class GlassesViewModel extends Observable<GlassesState> {
     const s = this.sessions[index]
     if (!s) return
     this.selectedId = s.id
-    this.back = 0
     this.view = 'detail'
     this.sync()
   }
