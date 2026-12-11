@@ -24,3 +24,5 @@
 .hint { margin: 16px 0; }
 .log { margin-top: 20px; }
 .top { padding-block: 12px; }
+.seg { margin-top: 10px; }
+.seg button { font-size: 18px; min-height: 48px; }

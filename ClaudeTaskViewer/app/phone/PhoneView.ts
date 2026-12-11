@@ -148,7 +148,14 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
       <section class="card switch-row">
         <span><span class="t6 strong">음성 입력</span><br /><span class="muted small">휴대폰 마이크 · 안경 오른쪽 탭 → 내 PC의 Whisper</span></span>
         <button class="switch ${st.sttEnabled ? 'on' : ''}" role="switch" aria-checked="${st.sttEnabled}" aria-label="음성 입력" data-stt></button>
-      </section>` : ''}
+      </section>
+      ${st.sttEnabled ? `
+      <section class="card">
+        <span class="t6 strong">최대 녹음 길이</span>
+        <div class="seg" role="group" aria-label="최대 녹음 길이">
+          ${([[60, '1분'], [300, '5분'], [0, '탭할 때까지']] as const).map(([v, l]) => `<button type="button" aria-pressed="${st.recLimit === v}" data-rec-limit="${v}">${l}</button>`).join('')}
+        </div>
+      </section>` : ''}` : ''}
       ${st.device ? `
       <section class="card">
         <h2 class="t5">사용 방법</h2>
@@ -193,6 +200,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
   root.querySelector('[data-help]')?.addEventListener('click', () => vm.showHelp(true))
   root.querySelectorAll('[data-help-close]').forEach(el => el.addEventListener('click', () => vm.showHelp(false)))
   root.querySelector('[data-stt]')?.addEventListener('click', () => vm.toggleStt())
+  root.querySelectorAll<HTMLElement>('[data-rec-limit]').forEach(b => b.addEventListener('click', () => vm.setRecLimit(Number(b.dataset.recLimit))))
   root.querySelector('[data-remote]')?.addEventListener('click', () => vm.toggleRemote())
   root.querySelectorAll('[data-guide-close]').forEach(el => el.addEventListener('click', () => vm.closeGuide()))
   root.querySelectorAll<HTMLElement>('[data-allow]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.allow!, true)))

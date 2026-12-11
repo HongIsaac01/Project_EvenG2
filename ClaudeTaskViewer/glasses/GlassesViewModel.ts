@@ -85,6 +85,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
   private voice = '' // status line (sending / result / hints)
   private voiceTimer = 0
   private holding = false
+  private parts: Promise<string | null>[] = [] // transcriptions of the current recording's 30 s parts
 
   constructor(relay: RelayViewModel, exitApp: () => void, recorder: Recorder) {
     super({ text: '', items: [' '] })
@@ -215,7 +216,8 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (!this.relay.state.caps.stt) return this.status('Voice: speech-to-text not installed on PC', 4000)
     if (this.recorder.busy) return this.status('Voice: phone is recording', 3000)
     this.holding = true
-    const ok = await this.recorder.start('glasses').catch(() => false)
+    this.parts = []
+    const ok = await this.recorder.start('glasses', pcm => this.parts.push(this.relay.transcribe(pcm))).catch(() => false)
     if (!ok) { this.holding = false; return this.status('Voice: microphone failed', 3000) }
     this.status('')
     this.overlay = { text: `●  REC  ●  Speak now\n━━━━━━━━━━━━━━━━\nTo: ${this.selected?.name ?? 'session'}`, items: ['■ Tap: stop and send', '✕ Double-tap: discard'] }
@@ -229,8 +231,9 @@ export class GlassesViewModel extends Observable<GlassesState> {
     this.overlay = { text: '■ Recording stopped\n━━━━━━━━━━━━━━━━\nTranscribing...', items: ['… please wait'] }
     this.sync()
     const pcm = await this.recorder.stop()
-    if (pcm.length < 16000) return this.status('Voice: too short, speak longer', 3000) // < 0.5 s
-    const text = await this.relay.transcribe(pcm)
+    if (!this.parts.length && pcm.length < 16000) return this.status('Voice: too short, speak longer', 3000) // < 0.5 s
+    if (pcm.length >= 16000) this.parts.push(this.relay.transcribe(pcm))
+    const text = await this.relay.joinParts(this.parts)
     if (!text) return this.status(text === '' ? 'Voice: no speech heard' : 'Voice: transcription failed', 4000)
     this.status('… Sending')
     const sent = !!sessionId && await this.relay.sendPrompt(sessionId, text)

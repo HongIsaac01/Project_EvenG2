@@ -135,6 +135,12 @@ export class RelayViewModel extends Observable<RelayState> {
     }
   }
 
+  // Long recordings arrive in 30 s parts (see recorder): null if any part failed, else the texts joined.
+  async joinParts(parts: Promise<string | null>[]): Promise<string | null> {
+    const texts = await Promise.all(parts)
+    return texts.includes(null) ? null : texts.filter(Boolean).join(' ')
+  }
+
   private async call(path: string, body: unknown): Promise<boolean> {
     try {
       if (!this.conn) throw new Error('서버에 연결되지 않았어요')

@@ -12,6 +12,7 @@ export function createStorage(bridge: EvenAppBridge) {
         device: parseDevice(await bridge.getLocalStorage('device')),
         url: (await bridge.getLocalStorage('relayUrl')) || '',
         sttEnabled: (await bridge.getLocalStorage('sttEnabled')) === '1',
+        recLimit: Number((await bridge.getLocalStorage('recLimit')) || 60),
         sessions: parse(await bridge.getLocalStorage('sessions')),
       }
     },
@@ -21,6 +22,9 @@ export function createStorage(bridge: EvenAppBridge) {
     },
     saveStt(on: boolean) {
       bridge.setLocalStorage('sttEnabled', on ? '1' : '0')
+    },
+    saveRecLimit(sec: number) {
+      bridge.setLocalStorage('recLimit', String(sec))
     },
     saveSessions(sessions: Session[]) {
       bridge.setLocalStorage('sessions', JSON.stringify(sessions))
