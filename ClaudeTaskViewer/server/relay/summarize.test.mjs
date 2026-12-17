@@ -18,3 +18,20 @@ test('stop and notification map to statuses', () => {
   assert.equal(summarize({ hook_event_name: 'Stop' }).status, 'done')
   assert.equal(summarize({ hook_event_name: 'Notification', message: 'needs permission' }).line, '! needs permission')
 })
+
+test('glasses text: markdown stripped, structure kept, violations detected', async () => {
+  const { glassesText, glassesViolation } = await import('./summarize.mjs')
+  const md = '## Result\n**Done** with `npm test`.\n\n* one\n* two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```bash\nls\n```\nSee [docs](http://x) ✅'
+  assert.ok(glassesViolation(md))
+  const t = glassesText(md)
+  assert.equal(t, 'Result\nDone with npm test.\n\n- one\n- two\n\n- a: 1 · b: 2\n\nls\nSee docs')
+  assert.ok(!glassesViolation(t))
+  assert.ok(!glassesViolation('Plain answer.\n\n- item\n1. step'))
+})
+
+test('glasses text: table rows get header labels; small tables are not a violation', async () => {
+  const { glassesText, glassesViolation } = await import('./summarize.mjs')
+  const t = 'Sizes:\n\n| Name | Size |\n|:---|---:|\n| app | 2 MB |\n| server | 9 MB |\n\nDone.'
+  assert.ok(!glassesViolation(t))
+  assert.equal(glassesText(t), 'Sizes:\n\n- Name: app · Size: 2 MB\n- Name: server · Size: 9 MB\n\nDone.')
+})

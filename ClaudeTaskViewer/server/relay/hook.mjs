@@ -5,7 +5,7 @@
 // safe tools auto-allowed, everything else waits for a tap on the glasses/phone. Fails closed (deny).
 import { readFileSync } from 'node:fs'
 import { loadEnv } from './env.mjs'
-import { summarize } from './summarize.mjs'
+import { GLASSES_RULES, glassesViolation, summarize } from './summarize.mjs'
 
 loadEnv()
 const token = process.env.CTV_TOKEN
@@ -66,7 +66,7 @@ function withReply(raw) {
   let p
   try { p = JSON.parse(raw) } catch { return raw }
   if (p.hook_event_name !== 'Stop') return raw
-  if (p.last_assistant_message) return JSON.stringify({ ...p, last_assistant_message: String(p.last_assistant_message).slice(0, 1000) })
+  if (p.last_assistant_message) return JSON.stringify({ ...p, last_assistant_message: String(p.last_assistant_message).slice(0, 3000) })
   if (!p.transcript_path) return raw
   try {
     const lines = readFileSync(p.transcript_path, 'utf8').trimEnd().split('\n')
@@ -75,7 +75,7 @@ function withReply(raw) {
       if (m.type !== 'assistant') continue
       const c = m.message?.content
       const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x.type === 'text').map(x => x.text).join(' ') : ''
-      if (text.trim()) return JSON.stringify({ ...p, last_assistant_message: text.slice(0, 1000) })
+      if (text.trim()) return JSON.stringify({ ...p, last_assistant_message: text.slice(0, 3000) })
     }
   } catch {}
   return raw
@@ -87,4 +87,9 @@ process.stdin.on('end', async () => {
   let p
   try { p = JSON.parse(body) } catch { return decide('deny', 'Unreadable hook input') }
   if (p.hook_event_name === 'PreToolUse') await approve(p)
+  // Remote runs answer for the glasses: rules as system context, and one rewrite if a reply breaks them.
+  if (p.hook_event_name === 'UserPromptSubmit') process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: GLASSES_RULES } }))
+  if (p.hook_event_name === 'Stop' && !p.stop_hook_active && glassesViolation(JSON.parse(withReply(body)).last_assistant_message)) {
+    process.stdout.write(JSON.stringify({ decision: 'block', reason: `Your reply breaks the glasses display rules. Rewrite the same answer in full, following them:\n${GLASSES_RULES}` }))
+  }
 })

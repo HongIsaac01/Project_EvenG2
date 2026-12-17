@@ -6,7 +6,7 @@ import type { Recorder } from '../app/core/recorder'
 const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!', done: '■', ended: '·' }
 // Shown on each list row next to the icon, so no separate legend is needed.
 const LABEL: Record<Status, string> = { idle: 'idle', working: 'working', waiting: 'needs you', done: 'done', ended: 'closed' }
-const LIST_ROWS = 4 // rows visible in the 144 px list: the firmware only moves the highlight over visible rows
+const LIST_ROWS = 7 // rows visible in the full-screen list: the firmware only moves the highlight over visible rows
 const ROW_CHARS = 60 // list item limit is 64
 // textContainerUpgrade really allows 999 UTF-8 bytes (simulator: "exceeds limit of 999 bytes"); Korean is 3 bytes/char.
 const PAGE_BYTES = 880 // leaves room for the header line
@@ -26,19 +26,19 @@ export function approvalScreen(a: Approval, session: string | undefined, more: n
   return { text: `! Allow ${a.tool}?${more ? ` (+${more})` : ''}  ${session ?? ''}\n━━━━━━━━━━━━━━━━\n${body}`, items: ['✓ Allow', '✕ Deny'] }
 }
 
-// The firmware scrolls the text from the top, so the newest entry comes first (each entry reads top-down).
+// Chat order: oldest at the top, newest at the bottom; swipe up past the top for older pages.
 // Single taps carry no temple on hardware (→ speak); double-taps do (L = list, R = cancel).
-const DETAIL_ROW = ['tap: speak · L 2x: list · R 2x: cancel · swipe: scroll']
+const DETAIL_ROW = ['R tap: speak · L 2x: sessions · R 2x: cancel · swipe: scroll']
 
-// Whole log, newest first, in chunks that fit one text container. The firmware scrolls inside a chunk and
-// reports SCROLL_BOTTOM / SCROLL_TOP at its ends; the view model then flips to the older / newer chunk.
+// Whole log in chunks (pages[0] = newest; each chunk in chat order) that fit one text container. The firmware scrolls inside a chunk and
+// reports SCROLL_TOP / SCROLL_BOTTOM at its ends; the view model then flips to the older / newer chunk.
 export function logPages(lines: string[]): string[] {
   const pages: string[] = []
   let cur = ''
   const fits = (t: string) => bytes(t) <= PAGE_BYTES
   for (let i = lines.length - 1; i >= 0; i--) {
-    for (const piece of split(lines[i])) {
-      const next = cur ? `${cur}\n${piece}` : piece
+    for (const piece of split(lines[i]).reverse()) {
+      const next = cur ? `${piece}\n${cur}` : piece
       if (cur && !fits(next)) { pages.push(cur); cur = piece } else cur = next
     }
   }
@@ -61,7 +61,7 @@ export function detailScreen(s: Session, note = '', page = 0): GlassesState {
   const more = pages.length > 1 ? `  ${p + 1}/${pages.length}` : ''
   let head = `[ OPEN ] ${ICON[s.status]} ${s.name}${more}${note ? `  ${note}` : ''}`
   while (bytes(head) > 90) head = head.slice(0, -1) // page + head + tail must stay under 999 bytes
-  return { text: `${head}\n${pages[p]}${p < pages.length - 1 ? '\n▼ swipe for older' : ''}`, items: DETAIL_ROW, scroll: true }
+  return { text: `${head}\n${p < pages.length - 1 ? '▲ swipe up for older\n' : ''}${pages[p]}`, items: DETAIL_ROW, scroll: true }
 }
 
 const NEW_ROW = '+ New session'
@@ -120,10 +120,11 @@ export class GlassesViewModel extends Observable<GlassesState> {
       return this.set({ text: `[ OPEN ] …\n━━━━━━━━━━━━━━━━\nUpdating session...${note ? `\n${note}` : ''}`, items: DETAIL_ROW })
     }
     this.view = 'list'
-    const waiting = this.approvals.length ? `! ${this.approvals.length} approval waiting - open a session\n` : ''
+    const status = note || (this.approvals.length ? `! ${this.approvals.length} approval waiting` : '')
     // Paged: the firmware only moves over visible rows, so "Older"/"Newer" rows flip pages.
     const rows: [string, () => void][] = []
-    const per = LIST_ROWS - 2 // room for the New/Newer row and the Older row
+    if (status) rows.push([status.slice(0, ROW_CHARS), () => {}])
+    const per = LIST_ROWS - 2 - rows.length // room for the New/Newer row and the Older row
     const pages = Math.max(1, Math.ceil(this.sessions.length / per))
     this.page = Math.min(this.page, pages - 1)
     rows.push(this.page === 0 ? [NEW_ROW, () => this.openNew()] : ['▲ Newer sessions', () => { this.page--; this.sync() }])
@@ -132,11 +133,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
       rows.push([`${ICON[x.status]} ${LABEL[x.status]} · ${x.name}`.slice(0, ROW_CHARS), () => this.open(start + i)]))
     if (this.page < pages - 1) rows.push(['▼ Older sessions', () => { this.page++; this.sync() }])
     this.rowActions = rows.map(r => r[1])
-    const more = pages > 1 ? `  (page ${this.page + 1}/${pages})` : ''
-    this.set({
-      text: `Claude sessions${more}\n${waiting}${note || 'Swipe, then tap to open'}`,
-      items: rows.map(r => r[0]),
-    })
+    this.set({ text: '', items: rows.map(r => r[0]) }) // '' = full-screen list, no header
   }
 
   // index: list row the firmware had highlighted (undefined if only a side event arrived).
@@ -145,7 +142,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (g === 'up' || g === 'down') { // firmware scrolls inside the text; these arrive at its ends
       const s = this.view === 'detail' && !this.pending && !this.holding ? this.selected : undefined
       if (!s) return
-      const next = Math.max(0, Math.min(logPages(s.lines).length - 1, this.logPage + (g === 'down' ? 1 : -1)))
+      const next = Math.max(0, Math.min(logPages(s.lines).length - 1, this.logPage + (g === 'up' ? 1 : -1)))
       if (next !== this.logPage) { this.logPage = next; this.sync() }
       return
     }
