@@ -1,4 +1,5 @@
 import type { Approval, Caps, ConnState, Session } from './session'
+import { t } from './i18n'
 
 export interface RelayHandlers {
   sessions: (update: (prev: Session[]) => Session[]) => void
@@ -69,7 +70,7 @@ export function connectRelay(url: string, query: () => Promise<string>, on: Rela
     }
     ws.onclose = e => {
       clearInterval(ping)
-      failAll('연결이 끊겼어요')
+      failAll(t('연결이 끊겼어요', 'Connection lost'))
       if (closed) return
       if (e.code === 4001) return on.removed?.() // this device was removed on the PC / status page // replaced or closed on purpose: must not touch the new connection's state
       on.state('reconnecting')
@@ -83,9 +84,9 @@ export function connectRelay(url: string, query: () => Promise<string>, on: Rela
     close() { closed = true; ws?.close() },
     call(path, body, timeoutMs = 30_000) {
       return new Promise((resolve, reject) => {
-        if (ws?.readyState !== WebSocket.OPEN) return reject(new Error('서버에 연결되지 않았어요'))
+        if (ws?.readyState !== WebSocket.OPEN) return reject(new Error(t('서버에 연결되지 않았어요', 'Not connected to the server')))
         const reqId = String(++seq)
-        const timer = window.setTimeout(() => { pending.delete(reqId); reject(new Error('PC에서 응답이 없어요')) }, timeoutMs)
+        const timer = window.setTimeout(() => { pending.delete(reqId); reject(new Error(t('PC에서 응답이 없어요', 'No response from the PC'))) }, timeoutMs)
         pending.set(reqId, { resolve, reject, timer })
         ws.send(JSON.stringify({ type: 'call', reqId, path, body }))
       })

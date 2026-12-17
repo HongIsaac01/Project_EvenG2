@@ -48,6 +48,16 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
     })],
   })
 
+  // Open session: the log alone, full screen, taking input so the firmware scrolls it.
+  const textPage = () => ({
+    containerTotalNum: 1,
+    textObject: [new TextContainerProperty({
+      xPosition: 0, yPosition: 0, width: 576, height: 288,
+      borderWidth: 1, borderColor: 8, borderRadius: 0, paddingLength: 6,
+      containerID: 4, containerName: 'log', content: ' ', isEventCapture: 1,
+    })],
+  })
+
   const page = (header: string, items: string[], scroll: boolean) => ({
     containerTotalNum: 2,
     textObject: [new TextContainerProperty({
@@ -70,9 +80,10 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
     const rebuild = !started || items !== shownItems // list items can't be updated in place
     shown = s.text
     shownItems = items
-    const fill = () => s.text && run(() => bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: 'header', content: s.text })))
+    const full = !s.items.length // text only: the open session
+    const fill = () => s.text && run(() => bridge.textContainerUpgrade(new TextContainerUpgrade(full ? { containerID: 4, containerName: 'log', content: s.text } : { containerID: 1, containerName: 'header', content: s.text })))
     if (!rebuild) return fill()
-    const p = s.text ? page(' ', s.items, !!s.scroll) : listPage(s.items) // text filled in place after: higher limit, safe for Korean bytes
+    const p = !s.text ? listPage(s.items) : full ? textPage() : page(' ', s.items, !!s.scroll) // text filled in place after: higher limit, safe for Korean bytes
     const first = !started
     started = true
     run(async () => {

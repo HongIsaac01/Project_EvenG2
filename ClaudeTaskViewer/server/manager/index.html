@@ -41,7 +41,12 @@
 </head>
 <body>
 <div id="app">
-  <header class="top"><h1 class="t2">VoiceDeck</h1><span id="badge"></span></header>
+  <header class="top"><h1 class="t2">VoiceDeck <span class="muted small" id="ver"></span></h1><span id="badge"></span></header>
+    <section class="card frame-double" id="upd" hidden>
+      <div class="state"><h2 class="t5">새 버전이 있어요</h2><span id="updv"></span></div>
+      <p class="muted small">설치 파일을 받아 실행하면 설정은 그대로 두고 업데이트돼요.</p>
+      <a class="btn-primary" id="updl" target="_blank" rel="noreferrer">다운로드 페이지 열기</a>
+    </section>
   <main>
     <section class="card frame-double">
       <div class="state"><h2 class="t5">서버</h2><span id="srv"></span></div>
@@ -84,10 +89,45 @@
 
     <p class="notice" id="notice"></p>
 
+    <div class="panel-fold frame-single">
+      <details>
+        <summary class="t5">사용 설명서</summary>
+        <h3 class="t6 strong">처음 연결</h3>
+        <ol class="steps">
+          <li>위 <b>휴대폰 연결</b>의 QR을 Even 앱의 VoiceDeck에서 <b>QR로 연결</b>을 눌러 사진으로 찍어요. 한 번만 하면 어디서든 연결돼요.</li>
+          <li>지시·음성·허용은 앱의 <b>휴대폰·안경 지시 허용</b>을 켜야 돼요.</li>
+        </ol>
+        <h3 class="t6 strong">안경</h3>
+        <ol class="steps">
+          <li><b>세션 목록</b>: 스와이프로 고르고 <b>탭</b>으로 열기. 맨 위 <b>+ New session</b> = PC에 새 Claude 창, <b>두 번 탭</b> = 앱 종료</li>
+          <li><b>세션 화면</b>: 대화가 화면 전체에 보여요 (최신이 맨 아래). 스와이프 = 스크롤, 끝에 닿으면 이전/다음 묶음으로 넘어가요. <b>왼쪽 두 번 탭</b> = 목록</li>
+          <li><b>오른쪽 탭</b> = 말하기 → 다시 탭 = 보내기 (두 번 탭 = 취소). <b>오른쪽 두 번 탭</b> = 진행 중 작업 취소</li>
+          <li><b>허용 요청</b>: 스와이프로 Allow / Deny 고르고 탭으로 확정</li>
+          <li>안경에서 보낸 지시의 답은 안경에 맞게 평문·짧은 문단·간단한 표로 와요.</li>
+        </ol>
+        <h3 class="t6 strong">휴대폰 앱</h3>
+        <ol class="steps">
+          <li>세션을 눌러 대화 보기, 아래 입력칸이나 🎙로 지시하기. <b>PC에서 창 열기</b> / <b>세션 종료</b></li>
+          <li>음성 입력 스위치 아래에서 <b>최대 녹음 길이</b>(1분 · 5분 · 탭할 때까지)를 골라요.</li>
+          <li>휴대폰 언어가 한국어가 아니면 앱은 영어로 보여요.</li>
+        </ol>
+        <h3 class="t6 strong">안전하게 쓰려면</h3>
+        <ol class="steps">
+          <li>읽기·편집 외 명령(Bash 등)은 휴대폰·안경에서 허용해야 실행돼요. 4분 안에 답이 없으면 거부돼요.</li>
+          <li>잃어버린 휴대폰은 <b>등록 기기</b>에서 삭제하면 바로 끊겨요.</li>
+        </ol>
+      </details>
+    </div>
+
     <section class="card">
       <h2 class="t5">제거</h2>
-      <p class="muted small">서버를 끄고 VoiceDeck을 이 PC에서 지워요. 설정·등록 기기·음성 모델까지 모두 지워요.</p>
-      <button class="btn-danger" id="uninstall">VoiceDeck 제거</button>
+      <p class="muted small">지울 범위를 고르세요. Python 자체와 Claude Code는 어느 경우에도 남아요.</p>
+      <button class="btn-danger" id="uninstall">전체 삭제</button>
+      <p class="muted small">프로그램, 설정, 등록 기기, 음성 모델까지 모두 지워요.</p>
+      <button class="btn-weak-grey" id="uninstallApp">VoiceDeck만 삭제</button>
+      <p class="muted small">프로그램만 지워요. 설정·등록 기기·음성 모델은 남아서 다시 설치하면 그대로 이어져요.</p>
+      <button class="btn-weak-grey" id="removeVoice">음성 변환만 삭제</button>
+      <p class="muted small">음성 모델과 음성용 Python 환경(수 GB)만 지워요. 나중에 "음성 입력 설치"로 다시 깔 수 있어요.</p>
     </section>
   </main>
 </div>
@@ -111,6 +151,9 @@ async function call(name, body) {
 }
 
 function render(s) {
+  $('ver').textContent = s.version ? `v${s.version}` : ''
+  $('upd').hidden = !s.update
+  if (s.update) { $('updv').innerHTML = badge(`v${esc(s.update.version)}`, 'green'); $('updl').href = s.update.url }
   $('badge').innerHTML = s.running ? badge('켜짐', 'green') : badge('꺼짐', 'grey')
   $('srv').innerHTML = (s.running ? badge('중계 켜짐', 'green') : badge('중계 꺼짐', 'grey')) + ' ' + (s.stt ? badge('음성 켜짐', 'green') : s.sttInstalled ? badge('음성 꺼짐', 'grey') : '')
   $('url').textContent = s.url ? s.url.replace(/^https?:\/\//, '') : 'Cloudflare 연결 전'
@@ -123,7 +166,8 @@ function render(s) {
     : '<table class="devs"><thead><tr><th>이름</th><th>종류</th><th>마지막 접속</th><th></th></tr></thead><tbody>'
       + s.devices.map(d => `<tr><td class="strong" title="${esc(d.name || '')}">${esc(d.name || KIND[d.kind] || d.kind)}</td><td>${esc(KIND[d.kind] || d.kind)}</td><td class="muted">${ago(d.lastSeen)}</td><td><button class="btn-weak-grey" data-del="${esc(d.id)}">삭제</button></td></tr>`).join('')
       + '</tbody></table>'
-  $('uninstall').disabled = s.platform !== 'win32'
+  $('uninstall').disabled = $('uninstallApp').disabled = s.platform !== 'win32'
+  $('removeVoice').disabled = !s.sttInstalled
   if (s.platform !== 'win32') $('uninstall').textContent = '터미널: sudo apt remove voicedeck'
 }
 
@@ -150,8 +194,16 @@ $('stt').onclick = () => act('sttSetup', null).then(r => r && notice('새 창에
 $('deploy').onclick = () => act('deploy', null).then(r => r && notice('새 창에서 Cloudflare 연결이 진행돼요. 끝나면 서버를 중지 → 시작 하세요.'))
 $('cache').onclick = () => act('clearCache', null, '지우는 중…').then(r => r && notice(r.removed ? '캐시를 지웠어요.' : '지울 캐시가 없어요.'))
 $('claude').onclick = () => act('claudeSetup', null).then(r => r && notice('새 창에서 Claude Code 확인·로그인이 진행돼요.'))
+$('uninstallApp').onclick = () => {
+  if (!confirm('VoiceDeck 프로그램만 제거할까요? 설정·등록 기기·음성 모델은 남아요.')) return
+  act('uninstall', { keepData: true }, '제거 프로그램 여는 중…').then(r => r && setTimeout(() => window.close(), 800))
+}
+$('removeVoice').onclick = () => {
+  if (!confirm('음성 변환(모델·Python 환경)을 지울까요? 서버가 잠깐 꺼졌다 켜져요.')) return
+  act('removeVoice', null, '음성 변환 지우는 중…')
+}
 $('uninstall').onclick = () => {
-  if (!confirm('VoiceDeck을 제거할까요? 서버(음성 포함)가 꺼지고, 설정·등록 기기·음성 모델도 함께 지워져요.')) return
+  if (!confirm('VoiceDeck을 전부 제거할까요? 서버(음성 포함)가 꺼지고, 설정·등록 기기·음성 모델도 함께 지워져요.')) return
   act('uninstall', null, '제거 프로그램 여는 중…').then(r => r && setTimeout(() => window.close(), 800))
 }
 

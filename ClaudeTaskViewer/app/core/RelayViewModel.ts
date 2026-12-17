@@ -4,6 +4,7 @@ import type { Storage } from './storage'
 import type { Pairing } from './pairing'
 import { type Device, newKey, signedQuery } from './device'
 import { Observable } from './observable'
+import { t } from './i18n'
 
 export interface RelayState {
   url: string // the user's Worker, from the pairing QR
@@ -35,7 +36,7 @@ export class RelayViewModel extends Observable<RelayState> {
   }
 
   private connect(device: Device, url: string) {
-    this.set({ device, url, notice: '연결하는 중…' })
+    this.set({ device, url, notice: t('연결하는 중…', 'Connecting…') })
     this.storage.saveRelay(device, url)
     this.conn?.close()
     this.conn = connectRelay(url, () => signedQuery(device), {
@@ -46,9 +47,9 @@ export class RelayViewModel extends Observable<RelayState> {
       },
       approvals: approvals => this.set({ approvals }),
       caps: caps => this.set({ caps }),
-      state: conn => this.set(conn === 'connected' && this.state.notice === '연결하는 중…' ? { conn, notice: undefined } : { conn }),
-      pcOnline: online => this.set({ notice: online ? undefined : 'PC가 꺼져 있거나 서버가 실행 중이 아니에요. PC에서 VoiceDeck을 켜세요.' }),
-      removed: () => { this.disconnect(); this.set({ notice: '이 기기는 등록이 해제됐어요. PC의 새 QR로 다시 연결하세요.' }) },
+      state: conn => this.set(conn === 'connected' && this.state.notice === t('연결하는 중…', 'Connecting…') ? { conn, notice: undefined } : { conn }),
+      pcOnline: online => this.set({ notice: online ? undefined : t('PC가 꺼져 있거나 서버가 실행 중이 아니에요. PC에서 VoiceDeck을 켜세요.', 'The PC is off or the server is not running. Start VoiceDeck on the PC.') }),
+      removed: () => { this.disconnect(); this.set({ notice: t('이 기기는 등록이 해제됐어요. PC의 새 QR로 다시 연결하세요.', 'This device was removed. Pair again with a new QR from the PC.') }) },
     })
   }
 
@@ -62,7 +63,7 @@ export class RelayViewModel extends Observable<RelayState> {
   applyPairing(result: Pairing | 'cancel' | 'invalid') {
     if (result === 'cancel') return
     if (result === 'invalid') {
-      this.set({ notice: 'QR을 읽지 못했어요. PC 브라우저에 열린 QR이 화면에 꽉 차게 다시 찍어주세요.' })
+      this.set({ notice: t('QR을 읽지 못했어요. PC 브라우저에 열린 QR이 화면에 꽉 차게 다시 찍어주세요.', "Couldn't read the QR. Take the photo again with the QR filling the screen.") })
       return
     }
     void this.pair(result)
@@ -71,7 +72,7 @@ export class RelayViewModel extends Observable<RelayState> {
   // Register this app on the PC with the QR's one-time secret, then connect as that device.
   private async pair({ secret, url }: Pairing) {
     this.conn?.close()
-    this.set({ notice: '이 기기를 등록하는 중…' })
+    this.set({ notice: t('이 기기를 등록하는 중…', 'Registering this device…') })
     const { key, pub } = await newKey()
     const anon = await new Promise<RelayConnection | null>(resolve => {
       const c = connectRelay(url, async () => 'pair=1', {
@@ -81,12 +82,12 @@ export class RelayViewModel extends Observable<RelayState> {
       })
       window.setTimeout(() => { c.close(); resolve(null) }, 15_000)
     })
-    if (!anon) return this.set({ notice: 'PC에 연결하지 못했어요. PC에서 VoiceDeck이 켜져 있는지 확인하세요.' })
+    if (!anon) return this.set({ notice: t('PC에 연결하지 못했어요. PC에서 VoiceDeck이 켜져 있는지 확인하세요.', "Couldn't reach the PC. Check that VoiceDeck is running on it.") })
     try {
       const r = await anon.call('/devices/pair', { secret, pub, name: 'Even 앱', kind: 'app' })
       this.connect({ id: r.id, key }, url)
     } catch (e) {
-      this.set({ notice: `등록하지 못했어요: ${(e as Error).message}` })
+      this.set({ notice: t(`등록하지 못했어요: ${(e as Error).message}`, `Could not register: ${(e as Error).message}`) })
     } finally { anon.close() }
   }
 
@@ -105,10 +106,10 @@ export class RelayViewModel extends Observable<RelayState> {
   // Resolves to the new session id (null on failure).
   async newSession(text: string): Promise<string | null> {
     try {
-      if (!this.conn) throw new Error('서버에 연결되지 않았어요')
+      if (!this.conn) throw new Error(t('서버에 연결되지 않았어요', 'Not connected to the server'))
       return (await this.conn.call('/new', { text }))?.id ?? null
     } catch (e) {
-      this.notify(`요청 실패: ${(e as Error).message}`)
+      this.notify(t(`요청 실패: ${(e as Error).message}`, `Request failed: ${(e as Error).message}`))
       return null
     }
   }
@@ -126,11 +127,11 @@ export class RelayViewModel extends Observable<RelayState> {
 
   async transcribe(pcm: Uint8Array): Promise<string | null> {
     try {
-      if (!this.conn) throw new Error('서버에 연결되지 않았어요')
+      if (!this.conn) throw new Error(t('서버에 연결되지 않았어요', 'Not connected to the server'))
       const r = await this.conn.call('/transcribe', toBase64(pcm), 120_000) // model load can be slow
       return typeof r.text === 'string' ? r.text : ''
     } catch (e) {
-      this.notify(`음성 인식 실패: ${(e as Error).message}`)
+      this.notify(t(`음성 인식 실패: ${(e as Error).message}`, `Voice input failed: ${(e as Error).message}`))
       return null
     }
   }
@@ -143,11 +144,11 @@ export class RelayViewModel extends Observable<RelayState> {
 
   private async call(path: string, body: unknown): Promise<boolean> {
     try {
-      if (!this.conn) throw new Error('서버에 연결되지 않았어요')
+      if (!this.conn) throw new Error(t('서버에 연결되지 않았어요', 'Not connected to the server'))
       await this.conn.call(path, body)
       return true
     } catch (e) {
-      this.notify(`요청 실패: ${(e as Error).message}`)
+      this.notify(t(`요청 실패: ${(e as Error).message}`, `Request failed: ${(e as Error).message}`))
       return false
     }
   }

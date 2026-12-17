@@ -11,9 +11,27 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_DIR, DATA_DIR, PACKAGED, dataFile } from './paths.mjs'
 import { parseEnv } from 'node:util'
-import { ENV_PATH } from './env.mjs'
+import { ENV_PATH, setEnv } from './env.mjs'
+import pkg from '../package.json' with { type: 'json' }
+
+// Update check: newest GitHub release, checked when the window starts, then once a day; any failure just means "no update shown".
+const RELEASES = 'https://api.github.com/repos/HongIsaac01/Project_EvenG2/releases/latest'
+let latest = { at: 0, version: '', url: '' }
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false }
+async function update() {
+  if (Date.now() - latest.at > 86_400_000) {
+    latest.at = Date.now()
+    try {
+      const r = await (await fetch(RELEASES, { headers: { 'User-Agent': 'VoiceDeck' }, signal: AbortSignal.timeout(5000) })).json()
+      const v = String(r.tag_name ?? '').replace(/^server-v/, '')
+      if (/^\d+\.\d+\.\d+$/.test(v) && String(r.html_url).startsWith('https://github.com/')) latest = { at: latest.at, version: v, url: r.html_url }
+    } catch {}
+  }
+  return latest.version && newer(latest.version, pkg.version) ? latest : null
+}
 
 const PORT = 8790
+const HF_CACHE = join(process.env.HF_HOME || join(homedir(), '.cache', 'huggingface'), 'hub', 'models--mobiuslabsgmbh--faster-whisper-large-v3-turbo')
 const IDLE_MS = 10 * 60_000
 const win = process.platform === 'win32'
 const STATE = dataFile('.manager.json')
@@ -56,7 +74,7 @@ const api = {
     const running = alive('relay')
     let devices = []
     if (running) devices = (await relay('/devices').catch(() => ({ devices: [] }))).devices
-    return { running, stt: alive('whisper'), sttInstalled: e.CTV_STT === '1', url: e.CTV_WORKER_URL || '', devices, platform: process.platform, dataDir: DATA_DIR }
+    return { running, stt: alive('whisper'), sttInstalled: e.CTV_STT === '1', url: e.CTV_WORKER_URL || '', devices, platform: process.platform, dataDir: DATA_DIR, version: pkg.version, update: await update() }
   },
   async start() { await run('start', '--no-qr'); return api.status() },
   async stop() { await run('stop'); return api.status() },
@@ -78,16 +96,25 @@ const api = {
   async claudeSetup() { inConsole('claude-setup'); return { ok: true } },
   // Old installs (<= 0.7.1) downloaded the Whisper model into the Hugging Face cache; current ones use DATA_DIR.
   async clearCache() {
-    const dir = join(process.env.HF_HOME || join(homedir(), '.cache', 'huggingface'), 'hub', 'models--mobiuslabsgmbh--faster-whisper-large-v3-turbo')
-    if (!existsSync(dir)) return { removed: false }
-    rmSync(dir, { recursive: true, force: true })
+    if (!existsSync(HF_CACHE)) return { removed: false }
+    rmSync(HF_CACHE, { recursive: true, force: true })
     return { removed: true }
   },
-  async uninstall() {
+  // Voice only: VoiceDeck's own Python environment and model (Python itself stays installed).
+  async removeVoice() {
+    const was = alive('relay')
+    await run('stop') // also stops the voice server, which holds the venv open
+    for (const d of [dataFile('whisper-venv'), dataFile('whisper-model'), HF_CACHE]) rmSync(d, { recursive: true, force: true })
+    setEnv('CTV_STT', '0')
+    if (was) await run('start', '--no-qr')
+    return api.status()
+  },
+  // keepData: remove the program only; settings, devices and the voice model stay for a reinstall.
+  async uninstall({ keepData } = {}) {
     const unins = join(APP_DIR, 'unins000.exe') // written by the Inno Setup installer
     if (!win || !existsSync(unins)) throw new Error('Linux에서는 터미널에서 실행하세요: sudo apt remove voicedeck')
     await run('stop')
-    spawn(unins, [], { detached: true, stdio: 'ignore' }).unref()
+    spawn(unins, keepData ? ['/KEEPDATA=1'] : [], { detached: true, stdio: 'ignore' }).unref()
     setTimeout(() => process.exit(0), 500) // let the uninstaller replace our files
     return { ok: true }
   },

@@ -54,11 +54,16 @@ Filename: "{app}\ctv.exe"; Parameters: "hooks --remove"; Flags: runhidden waitun
 ; The management window server may still hold ctv.exe open.
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ctv.exe"; Flags: runhidden waituntilterminated; RunOnceId: "kill"
 
-; Settings, registered devices, Whisper venv/model (%APPDATA%\VoiceDeck). Runs after [UninstallRun] stopped the servers.
-[UninstallDelete]
-Type: filesandordirs; Name: "{userappdata}\VoiceDeck"
 
 [Code]
+// Settings, registered devices, Whisper venv/model (%APPDATA%\VoiceDeck), after [UninstallRun] stopped the servers.
+// Kept when the management window's "program only" removal passes /KEEPDATA=1.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usPostUninstall) and (ExpandConstant('{param:KEEPDATA|0}') <> '1') then
+    DelTree(ExpandConstant('{userappdata}\VoiceDeck'), True, True, True);
+end;
+
 // Upgrade: stop the running relay first, or its ctv.exe stays locked and can't be replaced.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Code: Integer;

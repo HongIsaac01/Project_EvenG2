@@ -4,6 +4,7 @@ import type { Recorder } from '../core/recorder'
 import type { Storage } from '../core/storage'
 import { Observable } from '../core/observable'
 import type { RelayState, RelayViewModel } from '../core/RelayViewModel'
+import { t } from '../core/i18n'
 
 export interface PhoneState extends RelayState {
   selected: Session | null
@@ -11,7 +12,6 @@ export interface PhoneState extends RelayState {
   sttEnabled: boolean // user switch in the app
   recLimit: number // max recording seconds; 0 = until tap
   sttGuide: boolean // show the "install the model first" sheet
-  help: boolean // user guide popup
   recording: boolean
   draft: string
   sending: boolean
@@ -26,10 +26,10 @@ export class PhoneViewModel extends Observable<PhoneState> {
   private scanQr: () => Promise<Pairing | 'cancel' | 'invalid'>
   private recorder: Recorder
   private storage: Storage
-  private local = { help: false, sttEnabled: false, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown' as PhoneState['glasses'], recLimit: 60 }
+  private local = { sttEnabled: false, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown' as PhoneState['glasses'], recLimit: 60 }
 
   constructor(relay: RelayViewModel, scanQr: () => Promise<Pairing | 'cancel' | 'invalid'>, recorder: Recorder, storage: Storage, sttEnabled: boolean, recLimit: number) {
-    super(PhoneViewModel.derive(relay, null, { help: false, sttEnabled, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown', recLimit }))
+    super(PhoneViewModel.derive(relay, null, { sttEnabled, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown', recLimit }))
     this.relay = relay
     this.scanQr = scanQr
     this.recorder = recorder
@@ -80,8 +80,8 @@ export class PhoneViewModel extends Observable<PhoneState> {
 
   // Closes the PC window this app opened for the session (same as the glasses' right double-tap).
   async endSession() {
-    if (!this.selectedId || !confirm('이 세션의 PC 창을 닫을까요? 진행 중인 작업도 멈춰요.')) return
-    if (!await this.relay.cancel(this.selectedId)) alert('휴대폰·안경에서 연 창만 닫을 수 있어요.')
+    if (!this.selectedId || !confirm(t('이 세션의 PC 창을 닫을까요? 진행 중인 작업도 멈춰요.', "Close this session's window on the PC? Any running task stops too."))) return
+    if (!await this.relay.cancel(this.selectedId)) alert(t('휴대폰·안경에서 연 창만 닫을 수 있어요.', 'Only windows opened from the phone or glasses can be closed.'))
   }
 
   decide(id: string, allow: boolean) { this.relay.decide(id, allow) }
@@ -99,7 +99,7 @@ export class PhoneViewModel extends Observable<PhoneState> {
       return this.sync({ sttEnabled: false })
     }
     if (!this.relay.state.caps.stt) return this.sync({ sttGuide: true })
-    if (!this.relay.state.caps.remote) return this.relay.notify('음성 입력은 "휴대폰·안경 지시 허용"을 켜야 쓸 수 있어요.')
+    if (!this.relay.state.caps.remote) return this.relay.notify(t('음성 입력은 "휴대폰·안경 지시 허용"을 켜야 쓸 수 있어요.', 'Voice input needs "Allow phone & glasses control" turned on.'))
     this.storage.saveStt(true)
     this.sync({ sttEnabled: true })
   }
@@ -108,21 +108,20 @@ export class PhoneViewModel extends Observable<PhoneState> {
 
   toggleRemote() { this.relay.setRemote(!this.relay.state.caps.remote) }
 
-  showHelp(help: boolean) { this.sync({ help }) }
 
   private parts: Promise<string | null>[] = [] // transcriptions of the current recording's 30 s parts
 
   async toggleRecording() {
     if (!this.local.recording) {
-      if (this.recorder.busy) return this.relay.notify('안경에서 녹음 중이에요.')
+      if (this.recorder.busy) return this.relay.notify(t('안경에서 녹음 중이에요.', 'Recording on the glasses.'))
       this.parts = []
       const ok = await this.recorder.start('phone', pcm => this.parts.push(this.relay.transcribe(pcm))).catch(() => false)
-      if (!ok) return this.relay.notify('휴대폰 마이크를 켜지 못했어요. 마이크 권한을 확인해주세요.')
+      if (!ok) return this.relay.notify(t('휴대폰 마이크를 켜지 못했어요. 마이크 권한을 확인해주세요.', "Couldn't start the phone mic. Check the microphone permission."))
       return this.sync({ recording: true })
     }
     this.sync({ recording: false })
     const pcm = await this.recorder.stop()
-    if (!this.parts.length && pcm.length < 16000) return this.relay.notify('너무 짧아요. 버튼을 누르고 말한 뒤 다시 눌러주세요.')
+    if (!this.parts.length && pcm.length < 16000) return this.relay.notify(t('너무 짧아요. 버튼을 누르고 말한 뒤 다시 눌러주세요.', 'Too short. Press, speak, then press again.'))
     if (pcm.length >= 16000) this.parts.push(this.relay.transcribe(pcm))
     const text = await this.relay.joinParts(this.parts)
     if (text) this.sync({ draft: (this.local.draft ? this.local.draft + ' ' : '') + text })

@@ -17,24 +17,27 @@ function toolDetail(input = {}) {
 export const GLASSES_RULES = [
   'This reply is read on Even G2 smart glasses: a 576x288 plain-text display with one fixed font. Follow strictly:',
   '- Plain text only. No Markdown: no **bold**, *italics*, # headings, `backticks`, code blocks, links or horizontal rules.',
-  '- Tables are allowed only small: at most 4 columns, short cells, standard Markdown pipe syntax with a header row. They are shown as one line per row ("header: value · header: value"), so prefer few columns.',
+  '- Tables are allowed only small: at most 4 columns, short cells, standard Markdown pipe syntax with a header row. They are shown with columns separated by " | " and padded with spaces, so keep cells short.',
   '- No emoji or decorative symbols (they do not render). Use only letters, digits and basic punctuation.',
   '- Lead with the answer in the first sentence, then the explanation. Length is whatever the question needs.',
-  '- Short paragraphs of 1-3 sentences separated by one blank line. Lists: one item per line starting with "- " or "1. ".',
+  '- Split the reply into paragraphs by topic: 1-3 sentences each, and ALWAYS one blank line between paragraphs. Never write one long block. Lists: one item per line starting with "- " or "1. ", with a blank line before and after the list.',
   '- Code, commands or file paths: write them inline as plain text, one per line, without fences.',
 ].join('\n')
 
 const MARKDOWN = /```|\*\*|__|^#{1,6}\s|^[ \t]*[-*_]{3,}[ \t]*$|`|\[[^\]]+\]\([^)]+\)|\p{Extended_Pictographic}/mu
 export const glassesViolation = text => MARKDOWN.test(String(text ?? ''))
 
-// The glasses font is proportional, so columns can't line up: a table becomes one line per row, each cell
-// labelled with its header ("Name: a · Size: 2"). Tables without a |---| row are left as-is.
+// A table becomes "a | b" rows padded with spaces per column. Widths are estimated (wide CJK = 2, else 1);
+// shortcut: the firmware font is proportional, so columns line up only roughly. Tables without |---| stay as-is.
 const TABLE = /^[ \t]*\|.*\|[ \t]*\n[ \t]*\|?[ \t:|-]*-{2,}[ \t:|-]*\n(?:[ \t]*\|.*\|[ \t]*(?:\n|$))*/gm
 const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+const cw = t => [...t].reduce((w, c) => w + (c.codePointAt(0) > 0x2e7f ? 2 : 1), 0)
 function table(block) {
-  const [head, , ...rows] = block.trimEnd().split('\n')
-  const h = cells(head)
-  return rows.map(r => '- ' + cells(r).map((c, i) => (h[i] ? `${h[i]}: ${c}` : c)).join(' · ')).join('\n') + '\n'
+  const [head, , ...body] = block.trimEnd().split('\n')
+  const rows = [cells(head), ...body.map(cells)]
+  const width = rows[0].map((_, i) => Math.max(...rows.map(r => cw(r[i] ?? ''))))
+  const line = r => width.map((w, i) => (r[i] ?? '') + ' '.repeat(w - cw(r[i] ?? ''))).join(' | ').trimEnd()
+  return [line(rows[0]), width.map(w => '-'.repeat(w)).join('-+-'), ...rows.slice(1).map(line)].join('\n') + '\n'
 }
 
 export function glassesText(t) {

@@ -28,18 +28,18 @@ export function approvalScreen(a: Approval, session: string | undefined, more: n
 
 // Chat order: oldest at the top, newest at the bottom; swipe up past the top for older pages.
 // Single taps carry no temple on hardware (→ speak); double-taps do (L = list, R = cancel).
-const DETAIL_ROW = ['R tap: speak · L 2x: sessions · R 2x: cancel · swipe: scroll']
+const DETAIL_ROW: string[] = [] // no action list: the log takes the whole screen (controls are in the phone help)
 
-// Whole log in chunks (pages[0] = newest; each chunk in chat order) that fit one text container. The firmware scrolls inside a chunk and
-// reports SCROLL_TOP / SCROLL_BOTTOM at its ends; the view model then flips to the older / newer chunk.
+// Whole log in chunks, oldest first (each in chat order). Built from the oldest entry so an older chunk never
+// changes when new lines arrive (a changed text resets the firmware scroll). The firmware scrolls inside a
+// chunk and reports SCROLL_TOP / SCROLL_BOTTOM at its ends; the view model then flips chunks.
 export function logPages(lines: string[]): string[] {
   const pages: string[] = []
   let cur = ''
-  const fits = (t: string) => bytes(t) <= PAGE_BYTES
-  for (let i = lines.length - 1; i >= 0; i--) {
-    for (const piece of split(lines[i]).reverse()) {
-      const next = cur ? `${piece}\n${cur}` : piece
-      if (cur && !fits(next)) { pages.push(cur); cur = piece } else cur = next
+  for (const line of lines) {
+    for (const piece of split(line)) {
+      const next = cur ? `${cur}\n${piece}` : piece
+      if (cur && bytes(next) > PAGE_BYTES) { pages.push(cur); cur = piece } else cur = next
     }
   }
   if (cur || !pages.length) pages.push(cur || '(no messages yet)')
@@ -54,14 +54,17 @@ function split(line: string): string[] {
   return [...out, cur]
 }
 
-// page: 0 = newest chunk.
-export function detailScreen(s: Session, note = '', page = 0): GlassesState {
+// page: absolute chunk index, or null = follow the newest. An older chunk gets a fixed header (no live status)
+// so nothing on screen changes while it is read.
+export function detailScreen(s: Session, note = '', page: number | null = null): GlassesState {
   const pages = logPages(s.lines)
-  const p = Math.min(page, pages.length - 1)
-  const more = pages.length > 1 ? `  ${p + 1}/${pages.length}` : ''
-  let head = `[ OPEN ] ${ICON[s.status]} ${s.name}${more}${note ? `  ${note}` : ''}`
+  const last = pages.length - 1
+  const p = page === null ? last : Math.min(page, last)
+  const more = last ? `  ${p + 1}/${pages.length}` : ''
+  let head = p < last ? `[ OPEN ] ${s.name}${more}` : `[ OPEN ] ${ICON[s.status]} ${s.name}${more}${note ? `  ${note}` : ''}`
   while (bytes(head) > 90) head = head.slice(0, -1) // page + head + tail must stay under 999 bytes
-  return { text: `${head}\n${p < pages.length - 1 ? '▲ swipe up for older\n' : ''}${pages[p]}`, items: DETAIL_ROW, scroll: true }
+  const tail = p < last ? '\n▼ swipe down for newer' : ''
+  return { text: `${head}\n${p ? '▲ swipe up for older\n' : ''}${pages[p]}${tail}`, items: DETAIL_ROW, scroll: true }
 }
 
 const NEW_ROW = '+ New session'
@@ -73,7 +76,7 @@ const byLive = (a: Session, b: Session) => Number(a.status === 'ended') - Number
 export class GlassesViewModel extends Observable<GlassesState> {
   private view: 'list' | 'detail' = 'list'
   private page = 0 // session list page (older sessions further down)
-  private logPage = 0 // detail: which chunk of the log (0 = newest)
+  private logPage: number | null = null // detail: absolute log chunk, null = newest
   private rowActions: (() => void)[] = [] // what each visible list row does
   private overlay: GlassesState | null = null // recording / transcribing screen
   private selectedId: string | null = null
@@ -142,8 +145,12 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (g === 'up' || g === 'down') { // firmware scrolls inside the text; these arrive at its ends
       const s = this.view === 'detail' && !this.pending && !this.holding ? this.selected : undefined
       if (!s) return
-      const next = Math.max(0, Math.min(logPages(s.lines).length - 1, this.logPage + (g === 'up' ? 1 : -1)))
-      if (next !== this.logPage) { this.logPage = next; this.sync() }
+      const last = logPages(s.lines).length - 1
+      const cur = this.logPage ?? last
+      const next = Math.max(0, Math.min(last, cur + (g === 'up' ? -1 : 1)))
+      if (next === cur) return
+      this.logPage = next === last ? null : next
+      this.sync()
       return
     }
     const row = index ?? (side === 'L' ? 1 : 0)
@@ -176,7 +183,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     this.status('… Opening a new session on the PC')
     const id = await this.relay.newSession('')
     if (!id) return this.status('New session failed', 4000)
-    this.selectedId = id; this.logPage = 0; this.view = 'detail'
+    this.selectedId = id; this.logPage = null; this.view = 'detail'
     this.status('', 0)
   }
 
